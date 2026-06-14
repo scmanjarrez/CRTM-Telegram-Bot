@@ -53,6 +53,13 @@ async def _post_stop(
     await application.bot.delete_my_commands()
 
 
+async def _post_shutdown(
+    application: bot.CustomApplication,
+) -> None:
+    await application.bot_data["bicimad_api"].close()
+    await application.bot_data["mbc_api"].close()
+    await application.bot_data["metro_api"].close()
+
 def main() -> None:
     """Main function to start the bot."""
     logging.basicConfig(
@@ -77,6 +84,7 @@ def main() -> None:
             .context_types(context_types=context_types)
             .post_init(_post_init)
             .post_stop(_post_stop)
+            .post_shutdown(_post_shutdown)
             .build()
         )
         bot.setup_handlers(app)  # pyright: ignore[reportUnknownMemberType]

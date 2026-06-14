@@ -25,6 +25,7 @@ PREFIX = {
     "urb": "CRTM_par_8_",
 }
 SESSION_TOKEN_EXPIRATION_MARGIN = 300
+REQUEST_TIMEOUT = 15
 
 
 @dataclass(frozen=True)
