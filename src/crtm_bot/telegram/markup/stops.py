@@ -42,6 +42,7 @@ def stop_kb(
     *,
     is_favorite: bool,
     back: Sequence[Button] | None = None,
+    refresh: cb.CallbackData | None = None,
 ) -> InlineKeyboardMarkup:
     """Build the keyboard of an arrival-times view for a stop.
 
@@ -49,14 +50,16 @@ def stop_kb(
         ref: Stop whose arrival times are shown.
         is_favorite: Whether the stop is already in favorites.
         back: Optional navigation buttons shown in a single row.
+        refresh: Optional callback for the refresh button. Defaults to
+            the plain arrival-times callback of the stop.
 
     Returns:
         Keyboard with refresh, optional back buttons and, when the stop
         is not a favorite yet, a button to save it.
     """
-    rows: list[list[Button]] = [
-        [update_button(cb.time(ref.transport, ref.station_id))]
-    ]
+    if refresh is None:
+        refresh = cb.time(ref.transport, ref.station_id)
+    rows: list[list[Button]] = [[update_button(refresh)]]
     if back:
         rows.append(list(back))
     if not is_favorite:

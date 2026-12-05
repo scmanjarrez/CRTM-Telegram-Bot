@@ -86,7 +86,7 @@ class BotConfig(BaseModel):
         description="Local address the webhook server binds to.",
     )
     webhook_port: int = Field(
-        default=80,
+        default=8080,
         ge=1,
         le=65535,
         description="Local port the webhook server listens on.",

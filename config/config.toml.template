@@ -12,7 +12,7 @@ webhook-url = "https://example.com/webhook"
 # Local address the webhook server listens on.
 webhook-listen = "127.0.0.1"
 # Local port the webhook server listens on (1-65535).
-webhook-port = 80
+webhook-port = 8080
 # HTTP path served by the webhook server ("" for the root).
 webhook-url-path = ""
 # Optional secret token Telegram sends with each webhook to validate it.

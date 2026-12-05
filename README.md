@@ -50,7 +50,7 @@ uv run crtm-bot
 
   ```toml
   webhook-listen = "0.0.0.0"
-  webhook-port = 80
+  webhook-port = 8080
   metro-api-certificate = "config/<file>.pem"
   data-dir = "data"
   ```
