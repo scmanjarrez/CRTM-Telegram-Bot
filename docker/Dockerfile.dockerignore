@@ -1,0 +1,7 @@
+*
+!pyproject.toml
+!uv.lock
+!src/
+**/__pycache__
+**/*.py[cod]
+src/crtm_bot/apis/.git

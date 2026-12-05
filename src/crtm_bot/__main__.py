@@ -1,6 +1,6 @@
-import anyio
+"""Entry point to run the CRTM Telegram Bot as a module."""
 
-from crtm_bot.api import cache
+from crtm_bot.main import main
 
 if __name__ == "__main__":
-    api_cache = anyio.run(cache.load_cache)
+    main()

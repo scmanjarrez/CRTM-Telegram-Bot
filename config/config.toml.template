@@ -1,0 +1,66 @@
+# CRTM bot configuration template.
+# Copy to config/config.toml and fill in real values (do not commit secrets).
+
+# General bot settings.
+[bot-settings]
+# Log level: DEBUG, INFO, WARNING, ERROR or CRITICAL (normalized to uppercase).
+log-level = "INFO"
+# true to receive updates via webhook; false to use polling.
+use-webhooks = true
+# Public URL registered as the Telegram webhook.
+webhook-url = "https://example.com/webhook"
+# Local address the webhook server listens on.
+webhook-listen = "127.0.0.1"
+# Local port the webhook server listens on (1-65535).
+webhook-port = 80
+# HTTP path served by the webhook server ("" for the root).
+webhook-url-path = ""
+# Optional secret token Telegram sends with each webhook to validate it.
+# webhook-secret-token = "REPLACE_WITH_WEBHOOK_SECRET_TOKEN"
+# IANA timezone used by scheduled tasks (e.g. "Europe/Madrid").
+timezone = "Europe/Madrid"
+# Hour of the day (0-23) when the daily update runs.
+daily-update-hour = 5
+# Weekday (0-6) for the daily update, using the 'days' parameter of PTB
+# JobQueue.run_daily: 0 = Sunday, 1 = Monday, ..., 6 = Saturday.
+daily-update-day = 0
+
+# Telegram settings.
+[telegram-settings]
+# Telegram bot API token.
+token = "123456789:REPLACE_WITH_BOT_TOKEN"
+# Telegram user IDs with administrator privileges.
+admin-ids = [123456789]
+
+# CRTM API credentials.
+[api-settings]
+# Path to the client certificate for the metro API.
+metro-api-certificate = "/path/to/metro-api-certificate.pem"
+# Key, certificate, client ID and GMP ID for the MBC API.
+mbc-api-key = "REPLACE_WITH_MBC_API_KEY"
+mbc-api-certificate = "REPLACE_WITH_MBC_API_CERTIFICATE"
+mbc-api-client-id = "REPLACE_WITH_MBC_CLIENT_ID"
+mbc-api-gmp-id = "REPLACE_WITH_MBC_GMP_ID"
+# Key and client ID for the BiciMAD API.
+bicimad-api-key = "REPLACE_WITH_BICIMAD_API_KEY"
+bicimad-api-client-id = "REPLACE_WITH_BICIMAD_CLIENT_ID"
+# Maximum time in seconds for each API request.
+request-timeout = 15.0
+# Latitude and longitude used for the weather forecast.
+weather-lat = 40.49
+weather-lng = -3.68
+# Language code for the weather forecast.
+weather-lang = "es"
+# Application ID for the weather API.
+weather-app-id = "mad"
+# Minimum and maximum delay in seconds between MBC API calls (min <= max).
+mbc-request-delay-min = 0.5
+mbc-request-delay-max = 1.5
+
+# Data file locations (optional section; these are the default values).
+[paths-settings]
+# Application data lives here: database, API token files, cached transport
+# data, suggestions and reports. config/ holds configuration only.
+data-dir = "data"
+# Optional override; defaults to <data-dir>/crtm.db.
+# database = "data/crtm.db"

@@ -1,11 +1,13 @@
-docker-compose.yaml
+.workflow/
+typings/
+AGENTS.md
+CLAUDE.md
+/docker-compose.yaml
 server/
 data/
 raw/
 temp/
-config/*token
-config/config.json
-config/crtm.db
+config/config.toml
 config/*.pem
 
 # Byte-compiled / optimized / DLL files

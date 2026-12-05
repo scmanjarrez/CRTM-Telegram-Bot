@@ -1,47 +1,75 @@
-# Description
-Source code of [@crtmadrid\_bot](https://t.me/crtmadrid_bot).
+# CRTM Telegram Bot
 
-# Requirements
-- python
+Source code of [@crtmadrid_bot](https://t.me/crtmadrid_bot).
 
-# Run
-- Install python dependencies.
+Madrid public transport (metro, bus EMT/interurban, Cercanías, BiciMAD) and weather bot.
 
-    `pip install -r requirements.txt`
+## Requirements
 
-- Create a self-signed certificate in order to communicate with telegram server using SSL.
+- Python >= 3.12 and [uv](https://docs.astral.sh/uv/) (local run).
+- Docker with Compose and BuildKit (container run).
+- The private `src/crtm_bot/apis` git submodule must be initialised:
 
-    `openssl req -newkey rsa:2048 -sha256 -nodes -keyout ferdinand.key
-    -x509 -days 3650 -out ferdinand.pem`
+```bash
+git submodule update --init
+```
 
-- Create a copy of config.template.json and change the dummy values in .config.json.
+## Configuration
 
-    `cp config/config.json.template config/config.json`
+```bash
+cp config/config.toml.template config/config.toml
+```
 
-    > - **token** - Telegram bot token, obtained from
-    > [@BotFather](https://t.me/BotFather)
-    >
-    > - **webhook**: true to run the bot using webhooks. false to use polling.
-    >
-    > - **log_level**: set level of the logging module.
-    > More info: [log levels](https://docs.python.org/3/library/logging.html#logging-levels)
-    >
-    > - **ip**: Your server ip, where the bot is hosted
-    >
-    > - **port**: Port to receive telegram updates: port must be 443, 80, 88 or 8443.
-    >
-    > - **cert**: Path to your server certificate (can be self-signed)
+Fill in the values. Sections:
 
-- Execute the bot.
+- `[bot-settings]`: polling or webhook (`use-webhooks`, `webhook-url`, `webhook-listen`, `webhook-port`), timezone, daily update.
+- `[telegram-settings]`: token from @BotFather, `admin-ids`.
+- `[api-settings]`: API credentials, `metro-api-certificate` (path to the `.pem` file).
+- `[paths-settings]`: `data-dir` (default `data`).
 
-    `python -m crtm`
+Notes:
 
-    > **Note:** If you run the bot in port 80, it may be needed to run the bot as
-    > superuser (**sudo**).
+- Paths are relative to the working directory.
+- `config/config.toml` and `config/*.pem` are git-ignored. Never commit secrets.
 
-# License
-    Copyright (c) 2022-2025 scmanjarrez. All rights reserved.
-    This work is licensed under the terms of the MIT license.
+## Run locally
 
-For a copy, see
-[LICENSE](LICENSE).
+From the repository root:
+
+```bash
+uv sync
+uv run crtm-bot
+```
+
+## Run with Docker
+
+- Image: multi-stage build. uv is only used in the build stages. The final image is python slim with a non-editable venv, runs as a non-root user, and contains no source code. Built from `docker/Dockerfile`.
+- Compose file: `docker/docker-compose.yaml`. The Compose project name is fixed to `crtm-bot`.
+- Create `docker/.env` (git-ignored) with:
+  - `CRTM_BOT_HOST` (required): Traefik host.
+  - `CRTM_UID` / `CRTM_GID` (default `1001`): must match the host owner of `config/` and `data/`. Check with `id -u` and `stat -c %u data`.
+- In `config/config.toml`, for containers:
+
+  ```toml
+  webhook-listen = "0.0.0.0"
+  webhook-port = 80
+  metro-api-certificate = "config/<file>.pem"
+  data-dir = "data"
+  ```
+
+- Volumes:
+  - `config/` mounted at `/app/config` (read-only).
+  - `data/` mounted at `/app/data` (read-write).
+  - The root filesystem is read-only.
+- The external Docker network `traefik-routing` must exist.
+
+Commands:
+
+```bash
+docker compose -f docker/docker-compose.yaml up -d --build
+docker compose -f docker/docker-compose.yaml logs -f
+```
+
+## License
+
+MIT. Copyright (c) 2022-2025 scmanjarrez. See [LICENSE](LICENSE).
