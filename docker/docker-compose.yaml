@@ -7,20 +7,11 @@ services:
       context: ..
       dockerfile: docker/Dockerfile
       target: final
-    user: "${CRTM_UID:-1001}:${CRTM_GID:-1001}"  # dueño de ../data en el host
+    # owner of ../config and ../data on the host
+    user: "1000:1000"
     restart: unless-stopped
-    init: true                   # reaping de procesos y reenvío de señales
-    read_only: true              # FS raíz inmutable; solo /app/data escribible
+    init: true                   # process reaping and signal forwarding
+    read_only: true              # immutable root FS; only /app/data is writable
     volumes:
       - ../config:/app/config:ro
       - ../data:/app/data
-    labels:                      # se mantienen para modo webhook (opcional)
-      - "traefik.enable=true"
-      - "traefik.http.routers.crtm.entrypoints=websecure"
-      - "traefik.http.routers.crtm.rule=Host(`${CRTM_BOT_HOST:?set CRTM_BOT_HOST}`)"
-      - "traefik.http.services.crtm.loadbalancer.server.port=80"
-    networks: [traefik-routing]
-
-networks:
-  traefik-routing:
-    external: true

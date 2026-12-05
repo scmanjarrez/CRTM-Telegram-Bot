@@ -1,5 +1,5 @@
 ARG PYTHON_VERSION=3.12
-ARG UV_VERSION=0.12.24
+ARG UV_VERSION=0.13.13
 
 # ==========================================
 # Base stage: Python slim, env comunes, usuario sin privilegios

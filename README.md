@@ -45,9 +45,7 @@ uv run crtm-bot
 
 - Image: multi-stage build. uv is only used in the build stages. The final image is python slim with a non-editable venv, runs as a non-root user, and contains no source code. Built from `docker/Dockerfile`.
 - Compose file: `docker/docker-compose.yaml`. The Compose project name is fixed to `crtm-bot`.
-- Create `docker/.env` (git-ignored) with:
-  - `CRTM_BOT_HOST` (required): Traefik host.
-  - `CRTM_UID` / `CRTM_GID` (default `1001`): must match the host owner of `config/` and `data/`. Check with `id -u` and `stat -c %u data`.
+- The container runs as uid/gid 1000:1000 (set in `docker/docker-compose.yaml`); it must own `config/` and `data/` on the host, otherwise edit `user:` there.
 - In `config/config.toml`, for containers:
 
   ```toml
