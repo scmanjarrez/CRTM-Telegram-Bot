@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AtSign, Home, Info, MapPin, Search, ShieldCheck, Star } from "@lucide/vue";
+import { AtSign, Clock, Home, Info, MapPin, Search, ShieldCheck, Star, TrainFront } from "@lucide/vue";
 import { useRouter } from "vue-router";
 import PageHeader from "@/components/ui/PageHeader.vue";
 import UiCard from "@/components/ui/UiCard.vue";
@@ -71,6 +71,14 @@ const COMMANDS: readonly HelpCommand[] = [
           <li class="flex items-start gap-3">
             <Star :size="18" class="mt-0.5 shrink-0 text-brand" aria-hidden="true" />
             <span class="text-sm text-text">Favoritos: toca la estrella de una parada para verla en Inicio.</span>
+          </li>
+          <li class="flex items-start gap-3">
+            <TrainFront :size="18" class="mt-0.5 shrink-0 text-brand" aria-hidden="true" />
+            <span class="text-sm text-text">Andén / Vía: el andén (Metro) o la vía (Cercanías) desde donde sale el tren.</span>
+          </li>
+          <li class="flex items-start gap-3">
+            <Clock :size="18" class="mt-0.5 shrink-0 text-brand" aria-hidden="true" />
+            <span class="text-sm text-text">Sin estimación: el servicio no ha dado un tiempo para ese tren; vuelve a refrescar.</span>
           </li>
         </ul>
         <p class="text-sm text-hint">
