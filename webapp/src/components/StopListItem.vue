@@ -2,8 +2,9 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ChevronRight, Star } from '@lucide/vue'
-import type { StationRefDto, Transport } from '@/api/types'
+import type { ArrivalDto, StationRefDto, Transport } from '@/api/types'
 import LineBadge from '@/components/LineBadge.vue'
+import CountdownTime from '@/components/ui/CountdownTime.vue'
 import { TRANSPORT_ICON, TRANSPORT_LABEL, stopPath } from '@/lib/transports'
 import { formatDistance } from '@/lib/format'
 
@@ -15,11 +16,14 @@ const props = withDefaults(
     favorite?: boolean
     alias?: string
     flat?: boolean
+    arrivals?: ArrivalDto[]
+    fetchedAt?: string
   }>(),
   { flat: false },
 )
 
 const MAX_BADGES = 4
+const MAX_ARRIVALS = 2
 
 const TRANSPORT_COLOR: Record<Transport, string> = {
   metro: 'var(--t-metro)',
@@ -30,6 +34,8 @@ const TRANSPORT_COLOR: Record<Transport, string> = {
 }
 
 const visibleLines = computed(() => (props.lines ?? []).slice(0, MAX_BADGES))
+const visibleArrivals = computed(() => (props.arrivals ?? []).slice(0, MAX_ARRIVALS))
+const arrivalsFetchedAt = computed(() => props.fetchedAt ?? new Date().toISOString())
 const hiddenCount = computed(() => Math.max(0, (props.lines ?? []).length - MAX_BADGES))
 const title = computed(() => props.alias ?? props.item.name)
 const showRealName = computed(() => props.alias !== undefined && props.alias !== props.item.name)
@@ -82,6 +88,21 @@ const rowClass = computed(() =>
           +{{ hiddenCount }}
         </span>
       </span>
+      <ul
+        v-if="visibleArrivals.length > 0"
+        class="flex flex-col gap-1"
+        aria-label="Próximas llegadas"
+      >
+        <li
+          v-for="(arrival, index) in visibleArrivals"
+          :key="index"
+          class="flex items-center gap-2"
+        >
+          <LineBadge size="sm" :transport="item.transport" :line="arrival.line" />
+          <p class="min-w-0 flex-1 truncate text-sm text-text">{{ arrival.destination }}</p>
+          <CountdownTime size="sm" :seconds="arrival.seconds" :fetched-at="arrivalsFetchedAt" />
+        </li>
+      </ul>
     </div>
 
     <span

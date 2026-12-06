@@ -2,7 +2,13 @@
 import { computed, onBeforeUnmount, onMounted, ref, toRef, watch } from 'vue'
 import { LocateFixed, Search, SlidersHorizontal, X } from '@lucide/vue'
 import { api } from '@/api/client'
-import type { NearbyDto, NearbyStopDto, StationRefDto, Transport } from '@/api/types'
+import type {
+  ArrivalDto,
+  NearbyDto,
+  NearbyStopDto,
+  StationRefDto,
+  Transport,
+} from '@/api/types'
 import { useAsync } from '@/composables/useAsync'
 import { GeoError, openLocationSettings, useGeo, type GeoCoords } from '@/composables/useGeo'
 import {
@@ -27,6 +33,9 @@ import { TRANSPORT_COLOR, TRANSPORT_ICON, TRANSPORT_LABEL, TRANSPORT_ORDER } fro
 
 const DEBOUNCE_MS = 300
 const SEARCH_DEBOUNCE_MS = 250
+const ARRIVALS_STOPS = 3
+const ARRIVALS_CONCURRENCY = 2
+const ARRIVALS_PER_STOP = 2
 const MIN_QUERY_LENGTH = 2
 const MAX_RESULTS = 6
 const ZONE_THRESHOLD_M = 150
@@ -137,6 +146,77 @@ onMounted(() => {
 
 const stops = computed<NearbyStopDto[]>(() => nearby.data.value?.stops ?? [])
 const canExpand = computed(() => radius.value < RADII[RADII.length - 1])
+
+// Llegadas de las 3 paradas más cercanas (sin bicimad). Clave: transport:stationId.
+interface StopArrivals {
+  rows: ArrivalDto[]
+  fetchedAt: string
+}
+const arrivalsByKey = ref<Record<string, StopArrivals>>({})
+let arrivalsSeq = 0
+
+// Como nextArrivals de Home: sin estimación al final, una por line+destination, máx. 2.
+function nextArrivals(rows: ArrivalDto[]): ArrivalDto[] {
+  const sorted = [...rows].sort((a, b) => {
+    if (a.seconds === null) return b.seconds === null ? 0 : 1
+    if (b.seconds === null) return -1
+    return a.seconds - b.seconds
+  })
+  const seen = new Set<string>()
+  const picked: ArrivalDto[] = []
+  for (const arrival of sorted) {
+    const key = `${arrival.line}|${arrival.destination}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    picked.push(arrival)
+    if (picked.length === ARRIVALS_PER_STOP) break
+  }
+  return picked
+}
+
+async function loadArrivals(list: NearbyStopDto[]): Promise<void> {
+  const seq = ++arrivalsSeq
+  arrivalsByKey.value = {}
+  const queue = list
+    .filter((stop) => stop.ref.transport !== 'bicimad')
+    .slice(0, ARRIVALS_STOPS)
+  const worker = async (): Promise<void> => {
+    let next = queue.shift()
+    while (next !== undefined) {
+      try {
+        const res = await api.arrivals(next.ref.transport, next.ref.stationId)
+        if (seq !== arrivalsSeq) return
+        arrivalsByKey.value = {
+          ...arrivalsByKey.value,
+          [stopId(next.ref)]: { rows: nextArrivals(res.arrivals), fetchedAt: res.fetchedAt },
+        }
+      } catch {
+        // Error silencioso: la fila queda sin llegadas.
+      }
+      next = queue.shift()
+    }
+  }
+  const workers = Math.min(ARRIVALS_CONCURRENCY, queue.length)
+  await Promise.all(Array.from({ length: workers }, () => worker()))
+}
+
+function arrivalsOf(station: StationRefDto): StopArrivals | undefined {
+  return arrivalsByKey.value[stopId(station)]
+}
+
+// Cada resultado nuevo: carga llegadas y, si la hoja está en peek, la sube a half (una vez).
+watch(
+  () => nearby.data.value,
+  (data) => {
+    if (data === null) {
+      arrivalsSeq += 1
+      arrivalsByKey.value = {}
+      return
+    }
+    if (sheetState.value === 'peek') sheetState.value = 'half'
+    void loadArrivals(data.stops)
+  },
+)
 
 // Transportes presentes en los resultados (leyenda).
 const legendTransports = computed<Transport[]>(() => {
@@ -290,6 +370,7 @@ function onSelectStop(stop: NearbyStopDto): void {
 onBeforeUnmount(() => {
   window.clearTimeout(nearbyTimer)
   window.clearTimeout(searchTimer)
+  arrivalsSeq += 1
 })
 </script>
 
@@ -540,6 +621,8 @@ onBeforeUnmount(() => {
                   :item="stop.ref"
                   :lines="stop.lines"
                   :distance-m="stop.distanceM"
+                  :arrivals="arrivalsOf(stop.ref)?.rows"
+                  :fetched-at="arrivalsOf(stop.ref)?.fetchedAt"
                   :class="[
                     'transition duration-200 ease-out',
                     selectedId === stopId(stop.ref) ? 'bg-brand-soft' : '',

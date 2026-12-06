@@ -81,6 +81,23 @@ const favError = computed(
   () => favs.error.value !== null && favs.error.value.code !== "not_started",
 );
 
+// Próximas llegadas: ordenadas por tiempo (null al final), una por línea+destino
+// y como máximo MAX_ARRIVALS.
+function nextArrivals(arrivals: ArrivalDto[]): ArrivalDto[] {
+  const sorted = [...arrivals].sort(
+    (a, b) => (a.seconds ?? Number.MAX_SAFE_INTEGER) - (b.seconds ?? Number.MAX_SAFE_INTEGER),
+  );
+  const seen = new Set<string>();
+  const unique: ArrivalDto[] = [];
+  for (const arrival of sorted) {
+    const combo = `${arrival.line}\u0000${arrival.destination}`;
+    if (seen.has(combo)) continue;
+    seen.add(combo);
+    unique.push(arrival);
+  }
+  return unique.slice(0, MAX_ARRIVALS);
+}
+
 function keyOf(station: StationRefDto): string {
   return `${station.transport}:${station.stationId}`;
 }
@@ -157,7 +174,7 @@ async function loadOne(fav: FavoriteDto): Promise<void> {
     );
     cards.value[key] = {
       status: "ok",
-      rows: res.arrivals.slice(0, MAX_ARRIVALS),
+      rows: nextArrivals(res.arrivals),
       fetchedAt: res.fetchedAt,
     };
   } catch {

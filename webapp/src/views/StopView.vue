@@ -235,7 +235,7 @@ watch(
 </script>
 
 <template>
-  <section class="flex flex-col gap-4 p-4 md:p-6 max-lg:pb-24">
+  <section class="flex flex-col gap-4 p-4 md:p-6">
     <StateViews v-if="transport === null" kind="empty" message="Transporte no válido." />
 
     <template v-else>
@@ -250,10 +250,28 @@ watch(
       <StateViews v-else-if="stop.error.value && !detail" kind="error" @retry="loadAll" />
 
       <PullToRefresh v-else-if="detail" :refresh="refreshArrivals" class="flex flex-col gap-4">
-        <!-- Cabecera: nombre de la parada y líneas que pasan -->
-        <div class="flex flex-col gap-1 px-1">
-          <h1 class="text-title break-words text-text">{{ displayName }}</h1>
-          <p class="text-footnote text-hint">{{ subtitle }}</p>
+        <!-- Cabecera: nombre de la parada con estrella de favoritos y líneas que pasan -->
+        <div class="flex items-start justify-between gap-3 px-1">
+          <div class="flex min-w-0 flex-col gap-1">
+            <h1 class="text-title break-words text-text">{{ displayName }}</h1>
+            <p class="text-footnote text-hint">{{ subtitle }}</p>
+          </div>
+          <button
+            type="button"
+            class="flex size-11 shrink-0 items-center justify-center rounded-full transition duration-150 ease-out active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:scale-100"
+            :class="favorite !== undefined ? 'bg-brand-pastel text-on-brand-pastel' : 'bg-surface-2 text-text'"
+            :disabled="toggling || !detail"
+            :aria-pressed="favorite !== undefined ? 'true' : 'false'"
+            :aria-label="favorite !== undefined ? 'Quitar de favoritos' : 'Guardar en favoritos'"
+            @click="onToggle"
+          >
+            <Star
+              :key="starPop"
+              :size="22"
+              :class="[favorite !== undefined ? 'fill-current' : '', starPop > 0 ? 'star-pop' : '']"
+              aria-hidden="true"
+            />
+          </button>
         </div>
 
         <div class="grid gap-4 lg:grid-cols-[1fr_420px] lg:items-start">
@@ -423,22 +441,6 @@ watch(
             <!-- Móvil: acciones antes que el mapa; escritorio: mapa arriba -->
             <div class="grid grid-cols-2 gap-2 max-lg:order-1 lg:order-2">
               <UiButton
-                block
-                variant="secondary"
-                class="max-lg:hidden lg:col-span-2"
-                :disabled="toggling || !detail"
-                :aria-pressed="favorite !== undefined ? 'true' : 'false'"
-                @click="onToggle"
-              >
-                <Star
-                  :key="starPop"
-                  :size="20"
-                  :class="[favorite !== undefined ? 'fill-current' : '', starPop > 0 ? 'star-pop' : '']"
-                  aria-hidden="true"
-                />
-                {{ favorite !== undefined ? 'Quitar de Inicio' : 'Guardar en Inicio' }}
-              </UiButton>
-              <UiButton
                 v-if="favorite !== undefined && !editing"
                 block
                 variant="secondary"
@@ -502,25 +504,6 @@ watch(
         </div>
       </PullToRefresh>
 
-      <!-- Móvil: guardar al alcance del pulgar, encima de la nav inferior -->
-      <div class="fixed inset-x-4 z-40 lg:hidden" :style="{ bottom: 'calc(var(--nav-h) + 8px)' }">
-        <button
-          type="button"
-          class="flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-6 text-base font-semibold shadow-float transition duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:scale-100"
-          :class="favorite !== undefined ? 'bg-surface-2 text-text' : 'bg-brand-pastel text-on-brand-pastel'"
-          :disabled="toggling || !detail"
-          :aria-pressed="favorite !== undefined ? 'true' : 'false'"
-          @click="onToggle"
-        >
-          <Star
-            :key="starPop"
-            :size="20"
-            :class="[favorite !== undefined ? 'fill-current' : '', starPop > 0 ? 'star-pop' : '']"
-            aria-hidden="true"
-          />
-          {{ favorite !== undefined ? 'Quitar de Inicio' : 'Guardar en Inicio' }}
-        </button>
-      </div>
     </template>
   </section>
 </template>
