@@ -28,6 +28,8 @@ downloads/
 eggs/
 .eggs/
 lib/
+# El webapp TS necesita su carpeta lib/
+!webapp/src/lib/
 lib64/
 parts/
 sdist/
