@@ -6,6 +6,7 @@ import { api } from '@/api/client'
 import type { RouteMatchDto, StationRefDto, Transport } from '@/api/types'
 import { useAsync } from '@/composables/useAsync'
 import { useFavorites } from '@/composables/useFavorites'
+import { useToast } from '@/composables/useToast'
 import LineBadge from '@/components/LineBadge.vue'
 import SearchBox from '@/components/SearchBox.vue'
 import SkeletonList from '@/components/SkeletonList.vue'
@@ -19,6 +20,7 @@ import {
   TRANSPORT_ICON,
   TRANSPORT_LABEL,
   TRANSPORT_ORDER,
+  hasLines,
   isTransport,
   stopPath,
 } from '@/lib/transports'
@@ -29,13 +31,24 @@ const DIGIT_PATTERN = /^\d$/
 const RECENT_KEY = 'crtm-recent-searches'
 const RECENT_MAX = 6
 const RECENT_DELAY_MS = 1200
+const GROUP_PREVIEW = 5
 
 const EXAMPLES = ['Sol', 'Atocha', 'Casal', '27', '5'] as const
+
+const chipsRow = ref<HTMLElement | null>(null)
+const chipsAtEnd = ref(true)
+
+function updateChipsAtEnd(): void {
+  const el = chipsRow.value
+  if (!el) return
+  chipsAtEnd.value = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4
+}
 
 
 const route = useRoute()
 const router = useRouter()
 const favorites = useFavorites()
+const toast = useToast()
 
 function queryString(value: unknown): string {
   return typeof value === 'string' ? value : ''
@@ -148,8 +161,76 @@ function routePath(r: RouteMatchDto): string {
   return `/ruta/${r.transport}/${encodeURIComponent(r.routeId)}`
 }
 
+function capitalize(value: string): string {
+  return value.charAt(0).toUpperCase() + value.slice(1)
+}
+
+// Con alias distinto, el subtítulo sigue mostrando el nombre real de la parada.
+function stopSubtitle(stop: StationRefDto): string {
+  const alias = favoriteAlias(stop)
+  if (alias !== undefined && alias !== stop.name) return stop.name
+  const noun = capitalize(STOP_NOUN[stop.transport])
+  const label = TRANSPORT_LABEL[stop.transport]
+  return hasLines(stop.transport)
+    ? `${noun} · ${label}`
+    : `${noun} ${stop.stationId} · ${label}`
+}
+
+function isStopFavorite(stop: StationRefDto): boolean {
+  return favorites.isFavorite(stop.transport, stop.stationId)
+}
+
+async function toggleFavorite(stop: StationRefDto): Promise<void> {
+  const was = isStopFavorite(stop)
+  // toggle ya lanza haptic y devuelve el estado final (si falla, el anterior).
+  const now = await favorites.toggle(stop)
+  if (now !== was) {
+    toast.show({ message: now ? 'Guardado en favoritos' : 'Quitado de favoritos' })
+  }
+}
+
+// Agrupación por transporte cuando no hay filtro; límite de filas por grupo.
+interface ResultGroup {
+  transport: Transport
+  items: StationRefDto[]
+  visible: StationRefDto[]
+  hidden: number
+  grouped: boolean
+}
+
+const expanded = ref<Set<Transport>>(new Set())
+
+watch([term, transport], () => {
+  expanded.value = new Set()
+})
+
+const resultGroups = computed<ResultGroup[]>(() => {
+  const list = results.value
+  const filter = transport.value
+  if (filter !== null) {
+    return [{ transport: filter, items: list, visible: list, hidden: 0, grouped: false }]
+  }
+  return TRANSPORT_ORDER.map((t) => {
+    const items = list.filter((s) => s.transport === t)
+    const limited = !expanded.value.has(t) && items.length > GROUP_PREVIEW
+    const visible = limited ? items.slice(0, GROUP_PREVIEW) : items
+    return {
+      transport: t,
+      items,
+      visible,
+      hidden: items.length - visible.length,
+      grouped: true,
+    }
+  }).filter((g) => g.items.length > 0)
+})
+
+function expandGroup(t: Transport): void {
+  expanded.value = new Set([...expanded.value, t])
+}
+
 onMounted(() => {
   void favorites.load()
+  updateChipsAtEnd()
 })
 
 onBeforeUnmount(clearRecentTimer)
@@ -162,7 +243,16 @@ onBeforeUnmount(clearRecentTimer)
     <div class="sticky top-0 z-10 flex flex-col gap-3 bg-bg px-4 pt-2 pb-3 md:px-6">
       <SearchBox v-model="query" placeholder="Parada o línea" autofocus />
 
-      <div class="-mr-4 flex min-w-0 snap-x gap-2 overflow-x-auto pr-4 pb-1 md:-mr-6 md:pr-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filtrar por transporte">
+      <div
+        ref="chipsRow"
+        :class="[
+          '-mr-4 flex min-w-0 snap-x gap-2 overflow-x-auto pr-4 pb-1 md:-mr-6 md:pr-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+          !chipsAtEnd && '[mask-image:linear-gradient(to_right,black_calc(100%-20px),transparent)] [-webkit-mask-image:linear-gradient(to_right,black_calc(100%-20px),transparent)]',
+        ]"
+        role="group"
+        aria-label="Filtrar por transporte"
+        @scroll="updateChipsAtEnd"
+      >
         <UiChip class="snap-start" :selected="transport === null" :aria-pressed="transport === null" @click="transport = null">
           Todos
         </UiChip>
@@ -259,31 +349,50 @@ onBeforeUnmount(clearRecentTimer)
           @retry="search.run"
         />
         <StateViews v-else-if="results.length === 0 && routeList.length === 0" kind="empty" />
-        <ListGroup v-else-if="results.length > 0">
-          <ListRow
-            v-for="stop in results"
-            :key="`${stop.transport}-${stop.stationId}`"
-            :title="favoriteAlias(stop) ?? stop.name"
-            :subtitle="favoriteAlias(stop) !== undefined && favoriteAlias(stop) !== stop.name ? stop.name : STOP_NOUN[stop.transport] + ' · ' + TRANSPORT_LABEL[stop.transport]"
-            chevron
-            :to="stopPath(stop.transport, stop.stationId)"
-          >
-            <template #leading>
-              <span class="flex size-8 shrink-0 items-center justify-center rounded-[8px] bg-brand-soft text-brand">
-                <component :is="TRANSPORT_ICON[stop.transport]" :size="18" aria-hidden="true" />
-              </span>
-            </template>
-            <template #trailing>
-              <Star
-                v-if="favorites.isFavorite(stop.transport, stop.stationId)"
-                :size="14"
-                class="shrink-0 fill-current text-brand"
-                aria-label="Favorita"
-                role="img"
-              />
-            </template>
-          </ListRow>
-        </ListGroup>
+        <template v-else-if="results.length > 0">
+          <div v-for="group in resultGroups" :key="group.transport" class="flex flex-col gap-2">
+            <ListGroup :header="group.grouped ? TRANSPORT_LABEL[group.transport] : undefined">
+              <li
+                v-for="stop in group.visible"
+                :key="`${stop.transport}-${stop.stationId}`"
+                class="list-row relative flex items-center [&>div]:min-w-0 [&>div]:flex-1"
+              >
+                <ListRow
+                  as="div"
+                  :title="favoriteAlias(stop) ?? stop.name"
+                  :subtitle="stopSubtitle(stop)"
+                  :to="stopPath(stop.transport, stop.stationId)"
+                >
+                  <template #leading>
+                    <span class="flex size-8 shrink-0 items-center justify-center rounded-[8px] bg-brand-soft text-brand">
+                      <component :is="TRANSPORT_ICON[stop.transport]" :size="18" aria-hidden="true" />
+                    </span>
+                  </template>
+                </ListRow>
+                <button
+                  type="button"
+                  :aria-pressed="isStopFavorite(stop)"
+                  :aria-label="isStopFavorite(stop) ? 'Quitar de favoritos' : 'Guardar en favoritos'"
+                  :class="[
+                    'mr-1 flex size-11 shrink-0 items-center justify-center rounded-control transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel',
+                    isStopFavorite(stop) ? 'text-brand' : 'text-hint',
+                  ]"
+                  @click="toggleFavorite(stop)"
+                >
+                  <Star :size="20" :class="isStopFavorite(stop) ? 'fill-current' : undefined" aria-hidden="true" />
+                </button>
+              </li>
+            </ListGroup>
+            <button
+              v-if="group.hidden > 0"
+              type="button"
+              class="min-h-11 w-full rounded-control text-footnote font-medium text-brand transition-opacity duration-150 ease-out active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel"
+              @click="expandGroup(group.transport)"
+            >
+              Ver {{ group.hidden }} más en {{ TRANSPORT_LABEL[group.transport] }}
+            </button>
+          </div>
+        </template>
       </template>
     </div>
   </section>

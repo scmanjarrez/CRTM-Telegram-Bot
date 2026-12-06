@@ -34,7 +34,7 @@ interface Display {
 
 const display = computed<Display>(() => {
   const s = remaining.value
-  if (s === null) return { word: '—', num: '', unit: '', cells: null }
+  if (s === null) return { word: 'Sin estimación', num: '', unit: '', cells: null }
   if (s <= 60) return { word: 'Llegando', num: '', unit: '', cells: null }
   if (props.size === 'lg') {
     if (s < 3600) {

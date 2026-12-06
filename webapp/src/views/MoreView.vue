@@ -11,7 +11,6 @@ import ListGroup from "@/components/ui/ListGroup.vue";
 import ListRow from "@/components/ui/ListRow.vue";
 import PageHeader from "@/components/ui/PageHeader.vue";
 import SegmentedControl from "@/components/ui/SegmentedControl.vue";
-import UiCard from "@/components/ui/UiCard.vue";
 import { useAsync } from "@/composables/useAsync";
 import { useTheme } from "@/composables/useTheme";
 import type { ThemeMode } from "@/telegram";
@@ -60,17 +59,6 @@ const THEME_OPTIONS: readonly { value: ThemeMode; label: string }[] = [
   { value: "auto", label: "Auto" },
   { value: "light", label: "Claro" },
   { value: "dark", label: "Oscuro" },
-];
-
-const COMMANDS: readonly string[] = [
-  "/metro",
-  "/cercanias",
-  "/bici",
-  "/emt",
-  "/interurbano",
-  "/cerca",
-  "/linea",
-  "/favoritos",
 ];
 
 const { mode, setMode } = useTheme();
@@ -139,23 +127,6 @@ const initial = computed(() =>
             </template>
           </ListRow>
         </ListGroup>
-      </section>
-
-      <section aria-labelledby="more-commands" class="flex flex-col gap-2">
-        <h2 id="more-commands" class="px-1 text-footnote text-hint">
-          Comandos del bot
-        </h2>
-        <UiCard>
-          <ul class="flex flex-wrap gap-2">
-            <li v-for="cmd in COMMANDS" :key="cmd">
-              <code
-                class="inline-flex min-h-9 items-center rounded-full bg-surface-2 px-3 font-mono text-sm text-brand"
-              >
-                {{ cmd }}
-              </code>
-            </li>
-          </ul>
-        </UiCard>
       </section>
 
       <footer class="pt-2 text-center text-xs text-hint md:col-span-2">

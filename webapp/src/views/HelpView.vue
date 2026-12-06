@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AtSign, Info, ShieldCheck } from "@lucide/vue";
+import { AtSign, Home, Info, MapPin, Search, ShieldCheck, Star } from "@lucide/vue";
 import { useRouter } from "vue-router";
 import PageHeader from "@/components/ui/PageHeader.vue";
 import UiCard from "@/components/ui/UiCard.vue";
@@ -53,22 +53,32 @@ const COMMANDS: readonly HelpCommand[] = [
       <UiCard as="section" class="flex flex-col gap-3 md:col-span-2">
         <header class="flex items-center gap-2">
           <Info :size="20" class="shrink-0 text-brand" aria-hidden="true" />
-          <h2 class="text-headline text-text">Qué puedes hacer</h2>
+          <h2 class="text-headline text-text">Cómo usar la app</h2>
         </header>
-        <p class="text-sm text-text">
-          Consulta tiempos de llegada de metro, cercanías, bicimad, autobuses EMT
-          e interurbano, busca paradas cercanas, revisa planos y tarifas, y guarda
-          tus favoritos.
-        </p>
-        <p class="text-sm text-text">
-          Solo necesitas dar una parte del nombre y te sugeriré coincidencias.
-        </p>
+        <ul class="flex flex-col gap-3">
+          <li class="flex items-start gap-3">
+            <Home :size="18" class="mt-0.5 shrink-0 text-brand" aria-hidden="true" />
+            <span class="text-sm text-text">Inicio: tus favoritos con las próximas llegadas, sin tocar nada.</span>
+          </li>
+          <li class="flex items-start gap-3">
+            <Search :size="18" class="mt-0.5 shrink-0 text-brand" aria-hidden="true" />
+            <span class="text-sm text-text">Buscar: escribe el nombre o el número de una parada o línea.</span>
+          </li>
+          <li class="flex items-start gap-3">
+            <MapPin :size="18" class="mt-0.5 shrink-0 text-brand" aria-hidden="true" />
+            <span class="text-sm text-text">Cerca: te localiza y lista las paradas a tu alrededor.</span>
+          </li>
+          <li class="flex items-start gap-3">
+            <Star :size="18" class="mt-0.5 shrink-0 text-brand" aria-hidden="true" />
+            <span class="text-sm text-text">Favoritos: toca la estrella de una parada para verla en Inicio.</span>
+          </li>
+        </ul>
         <p class="text-sm text-hint">
           Para abrir la app, usa el botón de menú del chat con el bot.
         </p>
       </UiCard>
 
-      <ListGroup header="Comandos">
+      <ListGroup header="Comandos del bot (en el chat)">
         <ListRow
           v-for="item in COMMANDS"
           :key="item.command"

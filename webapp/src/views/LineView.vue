@@ -11,7 +11,6 @@ import StateViews from "@/components/StateViews.vue";
 import PageHeader from "@/components/ui/PageHeader.vue";
 import ListGroup from "@/components/ui/ListGroup.vue";
 import ListRow from "@/components/ui/ListRow.vue";
-import { lineColor } from "@/lib/lineColors";
 import { TRANSPORT_LABEL, isTransport, stopPath } from "@/lib/transports";
 
 const route = useRoute();
@@ -46,7 +45,7 @@ async function loadStations(): Promise<StationsDto> {
 
 const stations = useAsync(loadStations, { immediate: false });
 
-// TODO orden de recorrido: la API no devuelve el orden de la línea; se ordena alfabéticamente.
+// La fuente de datos no trae el orden del recorrido; se ordena alfabéticamente.
 const sortedStations = computed<StationRefDto[]>(() =>
   [...(stations.data.value?.stations ?? [])].sort((a, b) =>
     a.name.localeCompare(b.name, "es"),
@@ -73,12 +72,6 @@ const headerTitle = computed(() =>
   showHeader.value ? `${title.value} · Línea ${line.value}` : "Línea",
 );
 
-const lineColors = computed(() =>
-  transport.value === null ? null : lineColor(transport.value, line.value),
-);
-
-const railBg = computed(() => lineColors.value?.bg ?? "var(--c-brand)");
-
 watch(
   [transport, line],
   () => {
@@ -100,7 +93,7 @@ watch(
           size="lg"
         />
         <p v-if="stations.data.value" class="text-subhead text-hint">
-          {{ sortedStations.length }} estaciones
+          {{ sortedStations.length }} estaciones · por orden alfabético
         </p>
       </div>
     </PageHeader>
@@ -142,32 +135,12 @@ watch(
 
       <ListGroup v-else>
         <ListRow
-          v-for="(item, index) in filteredStations"
+          v-for="item in filteredStations"
           :key="`${item.transport}-${item.stationId}`"
           :title="item.name"
           :to="stopPath(item.transport, item.stationId)"
           chevron
-        >
-          <template #leading>
-            <span
-              aria-hidden="true"
-              class="relative flex w-6 shrink-0 self-stretch justify-center"
-            >
-              <span
-                class="absolute left-1/2 w-1 -translate-x-1/2"
-                :class="[
-                  index === 0 ? 'top-1/2' : 'top-0',
-                  index === filteredStations.length - 1 ? 'h-1/2' : 'bottom-0',
-                ]"
-                :style="{ backgroundColor: railBg }"
-              />
-              <span
-                class="absolute top-1/2 left-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] bg-surface"
-                :style="{ borderColor: railBg }"
-              />
-            </span>
-          </template>
-        </ListRow>
+        />
       </ListGroup>
     </div>
   </section>

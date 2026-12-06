@@ -34,8 +34,8 @@ let lastT = 0;
 let velocity = 0;
 let moved = false;
 
-// Móvil: la hoja se apoya sobre la barra de navegación (64px, sin safe-area).
-const NAV_OFFSET_PX = 64;
+// Móvil: la hoja se apoya sobre la barra de navegación (--nav-h: 60px de barra + 12px de margen; el safe-area no se suma aquí).
+const NAV_OFFSET_PX = 72;
 
 function targetPx(state: SheetState): number {
   if (state === "peek") return props.peekHeight;

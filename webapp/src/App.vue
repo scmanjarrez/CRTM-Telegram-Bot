@@ -1,17 +1,30 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { useRoute, useRouter, RouterLink, RouterView } from "vue-router";
 import { TrainFront } from "@lucide/vue";
 import { TABS, type TabDef } from "@/router";
 import { haptic, setBackButton } from "@/telegram";
+import UiToast from "@/components/ui/UiToast.vue";
 
 const route = useRoute();
 const router = useRouter();
 
-const showTabs = computed<boolean>(() => Boolean(route.meta.tab));
+const showTabs = computed<boolean>(() => !route.meta.fullscreen);
+const mainEl = ref<HTMLElement | null>(null);
+
+watch(
+  () => route.path,
+  () => {
+    void nextTick(() => {
+      if (mainEl.value) {
+        mainEl.value.scrollTop = 0;
+      }
+    });
+  },
+);
 
 function isActive(tab: TabDef): boolean {
-  return route.path === tab.path;
+  return route.path === tab.path || route.meta.parentTab === tab.id;
 }
 
 function onTabClick(tab: TabDef): void {
@@ -82,6 +95,7 @@ onBeforeUnmount(() => {
     </aside>
 
     <main
+      ref="mainEl"
       class="flex min-h-0 flex-1 flex-col overflow-y-auto lg:pl-[248px]"
       :class="showTabs ? 'pb-[calc(var(--nav-h)+16px)] lg:pb-0' : 'pb-0'"
     >
@@ -121,5 +135,7 @@ onBeforeUnmount(() => {
         >
       </RouterLink>
     </nav>
+
+    <UiToast />
   </div>
 </template>

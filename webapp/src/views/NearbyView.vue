@@ -127,7 +127,12 @@ const nearby = useAsync(fetchNearby, { immediate: false })
 
 onMounted(() => {
   // Repoblar marcadores y lista del punto restaurado (sin debounce).
-  if (point.value !== null) void nearby.run()
+  if (point.value !== null) {
+    void nearby.run()
+    return
+  }
+  // Sin punto: localiza al abrir. Si ya está pidiendo ubicación, no duplicar.
+  if (geo.state.value !== 'asking') void locate()
 })
 
 const stops = computed<NearbyStopDto[]>(() => nearby.data.value?.stops ?? [])
@@ -152,6 +157,7 @@ function originLabel(origin: Origin): string {
 }
 
 const sheetTitle = computed(() => {
+  if (geo.state.value === 'asking') return 'Buscando tu ubicación…'
   const current = point.value
   if (current === null) return 'Explora el mapa'
   const label = originLabel(current.origin)
@@ -279,14 +285,6 @@ function onSelectStop(stop: NearbyStopDto): void {
   peekStop.value = stop
   if (sheetState.value === 'peek') sheetState.value = 'half'
   mapRef.value?.flyTo(stop.lat, stop.lon)
-}
-
-// Pulsar un item de la lista: centra el mapa en esa parada (sin navegar a su ficha).
-function focusStop(event: MouseEvent, id: string): void {
-  // Ya centrada: 2º toque deja navegar a la ficha.
-  if (selectedId.value === id) return
-  event.preventDefault()
-  selectedId.value = id
 }
 
 onBeforeUnmount(() => {
@@ -502,9 +500,21 @@ onBeforeUnmount(() => {
         <div class="flex flex-col gap-4 pb-4 safe-bottom">
           <StopPeek v-if="peekStop" :key="stopId(peekStop.ref)" :stop="peekStop" />
 
-          <p v-if="point === null" class="px-1 text-sm text-hint">
-            Toca el mapa, busca una parada o usa tu ubicación
-          </p>
+          <div v-if="point === null" class="flex flex-col gap-3 px-1">
+            <UiButton
+              block
+              size="lg"
+              :disabled="geo.state.value === 'asking'"
+              :aria-busy="geo.state.value === 'asking' ? 'true' : undefined"
+              @click="locate"
+            >
+              <template #icon>
+                <LocateFixed :size="20" />
+              </template>
+              Usar mi ubicación
+            </UiButton>
+            <p class="text-center text-sm text-hint">o toca el mapa para elegir un punto</p>
+          </div>
 
           <StateViews
             v-else-if="nearby.error.value"
@@ -534,7 +544,7 @@ onBeforeUnmount(() => {
                     'transition duration-200 ease-out',
                     selectedId === stopId(stop.ref) ? 'bg-brand-soft' : '',
                   ]"
-                  @click.capture="focusStop($event, stopId(stop.ref))"
+                  @click="selectedId = stopId(stop.ref)"
                 />
               </li>
             </ListGroup>

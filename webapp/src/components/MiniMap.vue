@@ -505,7 +505,7 @@ onBeforeUnmount(() => {
 }
 
 .crtm-pop {
-  animation: crtm-pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+  animation: crtm-pop 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .crtm-tip {

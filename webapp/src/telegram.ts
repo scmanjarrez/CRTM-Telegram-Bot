@@ -259,6 +259,15 @@ export function haptic(kind: "light" | "success" | "error"): void {
   }
 }
 
+/** True si el botón atrás nativo de Telegram está soportado y montado. Perezoso: se evalúa al llamar. */
+export function hasNativeBack(): boolean {
+  try {
+    return backButton.isSupported() && backButton.isMounted();
+  } catch {
+    return false;
+  }
+}
+
 export function setBackButton(visible: boolean, onClick?: () => void): () => void {
   let unsubscribe: VoidFunction | undefined;
   attempt("backButton", () => {

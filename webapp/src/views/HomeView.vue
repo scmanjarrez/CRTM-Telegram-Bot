@@ -27,11 +27,10 @@ import {
   TRANSPORT_ORDER,
   stopPath,
 } from "@/lib/transports";
-import { formatPercent, formatTemp } from "@/lib/weather";
 import { weatherIconFor } from "@/lib/weatherIcons";
 
 const MAX_CONCURRENT = 3;
-const MAX_ARRIVALS = 3;
+const MAX_ARRIVALS = 2;
 const POLL_MS = 30_000;
 
 interface CardState {
@@ -72,15 +71,6 @@ const weatherTemp = computed(() => {
   return t === null || t === undefined ? "—" : `${Math.round(t)} ºC`;
 });
 
-const weatherDetail = computed(() => {
-  const parts: string[] = [];
-  const felt = formatTemp(now.value?.feltTemperature ?? null);
-  if (felt) parts.push(`Sensación ${felt}`);
-  const rain = formatPercent(now.value?.precipProbability ?? null);
-  if (rain) parts.push(`Lluvia ${rain}`);
-  return parts.length > 0 ? parts.join(" · ") : null;
-});
-
 // 403 en cualquiera de las dos fuentes => el usuario aún no ha hecho /start.
 const blocked = computed(
   () => me.notStarted.value || favs.error.value?.code === "not_started",
@@ -101,6 +91,22 @@ function cardOf(fav: FavoriteDto): CardState | undefined {
 function fetchedOf(fav: FavoriteDto): string {
   return cardOf(fav)?.fetchedAt ?? new Date().toISOString();
 }
+
+// Marca única de "Actualizado": la más reciente entre las tarjetas cargadas.
+const lastUpdated = computed<string | null>(() => {
+  let latest: string | null = null;
+  let latestMs = Number.NaN;
+  for (const card of Object.values(cards.value)) {
+    if (!card.fetchedAt) continue;
+    const ms = Date.parse(card.fetchedAt);
+    if (Number.isNaN(ms)) continue;
+    if (Number.isNaN(latestMs) || ms > latestMs) {
+      latest = card.fetchedAt;
+      latestMs = ms;
+    }
+  }
+  return latest;
+});
 
 function updatedLabel(iso: string): string {
   const date = new Date(iso);
@@ -178,7 +184,19 @@ onMounted(() => {
 
   <section v-else class="mx-auto w-full max-w-6xl">
     <PullToRefresh :refresh="refreshAll">
-      <PageHeader :title="greeting" :subtitle="todayLabel" mode="large" />
+      <PageHeader :title="greeting" :subtitle="todayLabel" mode="large">
+        <template #actions>
+          <RouterLink
+            v-if="now"
+            to="/tiempo"
+            :aria-label="`${now.summary}, ${weatherTemp}`"
+            class="flex h-11 items-center gap-2 rounded-full bg-surface-2 px-3 text-text no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel"
+          >
+            <component :is="weatherIcon" class="size-5 text-brand" aria-hidden="true" />
+            <span class="text-headline tabular-nums text-text">{{ weatherTemp }}</span>
+          </RouterLink>
+        </template>
+      </PageHeader>
 
       <div class="flex flex-col gap-6 px-4 pb-4 md:px-6">
         <StateViews
@@ -187,29 +205,15 @@ onMounted(() => {
           @retry="me.run"
         />
 
-        <RouterLink
-          v-if="now"
-          to="/tiempo"
-          class="block rounded-card text-text no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel"
-        >
-          <UiCard interactive class="flex min-h-14 items-center justify-between gap-4">
-            <div class="flex min-w-0 items-center gap-3">
-              <component :is="weatherIcon" class="size-7 shrink-0 text-brand" aria-hidden="true" />
-              <div class="min-w-0">
-                <p class="truncate text-headline text-text">{{ now.summary }}</p>
-                <p v-if="weatherDetail" class="text-footnote text-hint">{{ weatherDetail }}</p>
-              </div>
-            </div>
-            <span class="shrink-0 text-title font-semibold tabular-nums text-text">
-              {{ weatherTemp }}
-            </span>
-          </UiCard>
-        </RouterLink>
-
         <section class="flex flex-col gap-2" aria-labelledby="home-fav-title">
-          <h2 id="home-fav-title" class="px-1 text-headline text-text">
-            Favoritos
-          </h2>
+          <div class="flex items-baseline justify-between gap-3 px-1">
+            <h2 id="home-fav-title" class="text-headline text-text">
+              Favoritos
+            </h2>
+            <p v-if="lastUpdated" class="text-footnote text-hint">
+              Actualizado {{ updatedLabel(lastUpdated) }}
+            </p>
+          </div>
 
           <SkeletonList v-if="!favsReady" :rows="2" />
 
@@ -231,53 +235,47 @@ onMounted(() => {
             </UiButton>
           </UiCard>
 
-          <UiCard v-else variant="panel">
-            <ul
-              class="-mx-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-3 pb-1 md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 lg:grid-cols-3"
-            >
+          <UiCard v-else padding="none" class="overflow-hidden">
+            <ul class="divide-y divide-border">
               <li
                 v-for="fav in favs.favorites.value"
                 :key="keyOf(fav.ref)"
-                class="min-w-[280px] snap-start md:min-w-0"
               >
                 <RouterLink
                   :to="stopPath(fav.ref.transport, fav.ref.stationId)"
-                  class="block h-full rounded-card text-text no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel"
+                  class="flex min-h-[72px] items-center gap-3 px-4 py-3 text-text no-underline transition duration-[120ms] active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-pastel motion-reduce:transition-none"
                 >
-                  <UiCard variant="inset" interactive class="flex h-full flex-col gap-3">
-                    <div class="flex items-center gap-3">
-                      <span
-                        class="flex size-10 shrink-0 items-center justify-center rounded-full"
-                        :style="{ backgroundColor: `var(--t-${fav.ref.transport}-soft)` }"
-                      >
-                        <component
-                          :is="TRANSPORT_ICON[fav.ref.transport]"
-                          class="size-5"
-                          :style="{ color: `var(--t-${fav.ref.transport})` }"
-                          :aria-label="TRANSPORT_LABEL[fav.ref.transport]"
-                          role="img"
-                        />
-                      </span>
-                      <div class="min-w-0 flex-1">
-                        <p class="truncate text-headline text-text">{{ fav.alias }}</p>
-                        <p class="truncate text-footnote text-hint">
-                          {{ TRANSPORT_LABEL[fav.ref.transport] }}<template v-if="fav.alias !== fav.ref.name"> · {{ fav.ref.name }}</template>
-                        </p>
-                      </div>
-                    </div>
+                  <span
+                    class="flex size-10 shrink-0 items-center justify-center rounded-full"
+                    :style="{ backgroundColor: `var(--t-${fav.ref.transport}-soft)` }"
+                  >
+                    <component
+                      :is="TRANSPORT_ICON[fav.ref.transport]"
+                      class="size-5"
+                      :style="{ color: `var(--t-${fav.ref.transport})` }"
+                      :aria-label="TRANSPORT_LABEL[fav.ref.transport]"
+                      role="img"
+                    />
+                  </span>
+
+                  <div class="min-w-0 flex-1">
+                    <p class="truncate text-headline text-text">{{ fav.alias }}</p>
+                    <p class="truncate text-footnote text-hint">
+                      {{ fav.alias !== fav.ref.name ? fav.ref.name : TRANSPORT_LABEL[fav.ref.transport] }}
+                    </p>
 
                     <template v-if="cardOf(fav)?.status === 'ok'">
                       <p
                         v-if="cardOf(fav)?.rows.length === 0"
-                        class="py-2 text-sm text-hint"
+                        class="mt-1 text-sm text-hint"
                       >
                         Sin llegadas previstas
                       </p>
-                      <ul v-else class="flex flex-col gap-2">
+                      <ul v-else class="mt-1 flex flex-col gap-1">
                         <li
                           v-for="(arrival, index) in cardOf(fav)?.rows"
                           :key="index"
-                          class="flex items-center gap-3"
+                          class="flex items-center gap-2"
                         >
                           <LineBadge
                             :transport="fav.ref.transport"
@@ -294,37 +292,30 @@ onMounted(() => {
                           />
                         </li>
                       </ul>
-                      <p class="mt-auto pt-1 text-caption text-hint">
-                        Actualizado {{ updatedLabel(fetchedOf(fav)) }}
-                      </p>
                     </template>
                     <p
                       v-else-if="cardOf(fav)?.status === 'error'"
-                      class="py-2 text-sm text-hint"
+                      class="mt-1 text-sm text-hint"
                     >
                       Sin datos
                     </p>
                     <div
                       v-else
-                      class="flex flex-col gap-2 py-2"
+                      class="mt-2 flex flex-col gap-2"
                       aria-label="Cargando"
                       aria-busy="true"
                     >
-                      <div class="h-3 w-full animate-pulse rounded-full bg-surface-2" />
-                      <div class="h-3 w-4/5 animate-pulse rounded-full bg-surface-2" />
-                      <div class="h-3 w-3/5 animate-pulse rounded-full bg-surface-2" />
+                      <div class="h-3 w-full animate-pulse rounded-full bg-surface-2 motion-reduce:animate-none" />
+                      <div class="h-3 w-3/5 animate-pulse rounded-full bg-surface-2 motion-reduce:animate-none" />
                     </div>
-                  </UiCard>
+                  </div>
                 </RouterLink>
               </li>
             </ul>
           </UiCard>
         </section>
 
-        <section class="flex flex-col gap-2" aria-labelledby="home-nearby-title">
-          <h2 id="home-nearby-title" class="px-1 text-headline text-text">
-            Paradas cerca de ti
-          </h2>
+        <section class="flex flex-col gap-2" aria-label="Paradas cerca de ti">
           <RouterLink
             to="/cerca"
             class="block rounded-card text-text no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel"
@@ -332,7 +323,7 @@ onMounted(() => {
             <UiCard interactive class="flex min-h-14 items-center gap-3">
               <MapPin :size="24" class="shrink-0 text-brand" aria-hidden="true" />
               <div class="min-w-0 flex-1">
-                <p class="text-headline text-text">Ver paradas cercanas</p>
+                <p class="text-headline text-text">Paradas cerca de ti</p>
                 <p class="text-footnote text-hint">Paradas y llegadas de tu alrededor</p>
               </div>
               <ChevronRight :size="16" class="shrink-0 text-hint" aria-hidden="true" />
@@ -340,38 +331,22 @@ onMounted(() => {
           </RouterLink>
         </section>
 
-        <section class="flex flex-col gap-2" aria-labelledby="home-explore-title">
-          <h2 id="home-explore-title" class="px-1 text-headline text-text">
-            Explorar
-          </h2>
-          <ul class="grid grid-cols-2 gap-3">
-            <li
-              v-for="t in TRANSPORT_ORDER"
-              :key="t"
-              class="last:odd:col-span-2"
-            >
-              <RouterLink
-                :to="`/transporte/${t}`"
-                class="block h-full rounded-card text-text no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel"
-              >
-                <UiCard interactive class="flex h-full min-h-28 flex-col justify-between gap-3">
-                  <span
-                    class="flex size-10 items-center justify-center rounded-full"
-                    :style="{ backgroundColor: `var(--t-${t}-soft)` }"
-                  >
-                    <component
-                      :is="TRANSPORT_ICON[t]"
-                      :size="22"
-                      :style="{ color: `var(--t-${t})` }"
-                      aria-hidden="true"
-                    />
-                  </span>
-                  <span class="text-headline text-text">{{ TRANSPORT_LABEL[t] }}</span>
-                </UiCard>
-              </RouterLink>
-            </li>
-          </ul>
-        </section>
+        <nav aria-label="Transportes" class="flex flex-wrap gap-2">
+          <RouterLink
+            v-for="t in TRANSPORT_ORDER"
+            :key="t"
+            :to="`/transporte/${t}`"
+            class="relative inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full bg-surface-2 px-4 text-[15px] font-medium text-text no-underline transition duration-[120ms] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel motion-reduce:transition-none"
+          >
+            <component
+              :is="TRANSPORT_ICON[t]"
+              :size="18"
+              :style="{ color: `var(--t-${t})` }"
+              aria-hidden="true"
+            />
+            {{ TRANSPORT_LABEL[t] }}
+          </RouterLink>
+        </nav>
       </div>
     </PullToRefresh>
   </section>

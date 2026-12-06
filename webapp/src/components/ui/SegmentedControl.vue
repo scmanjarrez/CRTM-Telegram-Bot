@@ -43,7 +43,7 @@ function onKeydown(event: KeyboardEvent): void {
   <div
     role="radiogroup"
     :aria-label="props.ariaLabel"
-    class="inline-flex h-9 items-center gap-0 rounded-[10px] bg-surface-3 p-0.5"
+    class="inline-flex h-10 items-center gap-0 rounded-[10px] bg-surface-3 p-0.5"
     @keydown="onKeydown"
   >
     <button
@@ -55,7 +55,7 @@ function onKeydown(event: KeyboardEvent): void {
       :aria-checked="option.value === props.modelValue ? 'true' : 'false'"
       :tabindex="option.value === props.modelValue ? 0 : -1"
       :class="[
-        'inline-flex h-8 min-w-0 flex-1 items-center justify-center rounded-[8px] px-3 text-[13px] font-semibold transition duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel motion-reduce:transition-none',
+        'relative inline-flex h-9 min-w-0 flex-1 items-center justify-center rounded-[8px] px-3 text-[14px] font-semibold before:absolute before:inset-x-0 before:-inset-y-1 before:content-[\'\'] transition duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel motion-reduce:transition-none',
         option.value === props.modelValue
           ? 'bg-surface text-text shadow-card'
           : 'bg-transparent text-hint',

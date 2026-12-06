@@ -53,7 +53,7 @@ const hasQuery = computed(() => trimmedQuery.value.length > 0);
 // Código de línea EMT/interurbanos: letra opcional, 1-3 dígitos, letra opcional (p. ej. 27, C1, N2).
 const ROUTE_CODE_RE = /^[A-Za-z]?\d{1,3}[A-Za-z]?$/;
 const SEARCH_SKIN =
-  "[&_input]:min-h-10 [&_input]:h-10 [&_input]:rounded-[14px] [&_input]:bg-surface-2 [&_input]:pl-10 [&_input]:text-base [&_svg]:size-5";
+  "[&_input]:min-h-11 [&_input]:h-11 [&_input]:rounded-[14px] [&_input]:bg-surface-2 [&_input]:pl-10 [&_input]:text-base [&_svg]:size-5";
 const ROUTE_EXAMPLES = ["27", "C1", "N2"] as const;
 const showLines = computed(() => transport.value !== null && hasLines(transport.value));
 const supportsRoutes = computed(
@@ -154,6 +154,30 @@ watch(
       </template>
 
       <template v-else>
+        <!-- Buscador destacado -->
+        <div class="flex flex-col gap-2">
+          <div :class="SEARCH_SKIN">
+            <SearchBox v-model="query" :placeholder="`Buscar en ${title}`" />
+          </div>
+
+          <p v-if="!hasQuery" class="text-xs text-hint">
+            <template v-if="supportsRoutes">Escribe un código de línea o un nombre/nº de parada.</template>
+            <template v-else>Escribe un nombre o nº de parada.</template>
+          </p>
+
+          <ul v-if="supportsRoutes && !hasQuery" class="flex flex-wrap gap-2" aria-label="Ejemplos">
+            <li v-for="example in ROUTE_EXAMPLES" :key="example">
+              <button
+                type="button"
+                class="inline-flex min-h-11 items-center rounded-full bg-surface-2 px-3 text-sm font-medium text-text active:opacity-80 transition-opacity duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                @click="query = example"
+              >
+                {{ example }}
+              </button>
+            </li>
+          </ul>
+        </div>
+
         <!-- Metro / Cercanías: lista agrupada de líneas -->
         <section v-if="showLines" aria-label="Líneas" class="flex flex-col gap-3">
           <SkeletonList v-if="lines.loading.value && !lines.data.value" :rows="2" />
@@ -177,30 +201,6 @@ watch(
             </ListRow>
           </ListGroup>
         </section>
-
-        <!-- Buscador destacado -->
-        <div class="flex flex-col gap-2">
-          <div :class="SEARCH_SKIN">
-            <SearchBox v-model="query" :placeholder="`Buscar en ${title}`" />
-          </div>
-
-          <p v-if="!hasQuery" class="text-xs text-hint">
-            <template v-if="supportsRoutes">Escribe un código de línea o un nombre/nº de parada.</template>
-            <template v-else>Escribe un nombre o nº de parada.</template>
-          </p>
-
-          <ul v-if="supportsRoutes && !hasQuery" class="flex flex-wrap gap-2" aria-label="Ejemplos">
-            <li v-for="example in ROUTE_EXAMPLES" :key="example">
-              <button
-                type="button"
-                class="inline-flex min-h-10 items-center rounded-full bg-surface-2 px-3 text-sm font-medium text-text active:opacity-80 transition-opacity duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-                @click="query = example"
-              >
-                {{ example }}
-              </button>
-            </li>
-          </ul>
-        </div>
 
         <!-- EMT / interurbanos: resultados de línea por código -->
         <section v-if="showRoutes" aria-label="Rutas" class="flex flex-col gap-3">

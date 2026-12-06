@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { Bike, Navigation, Pencil, RefreshCw, Star } from '@lucide/vue'
 import { api, ApiError } from '@/api/client'
-import type { ArrivalDto, Transport } from '@/api/types'
+import type { ArrivalDto, StationRefDto, Transport } from '@/api/types'
 import LineBadge from '@/components/LineBadge.vue'
 import MiniMap from '@/components/MiniMap.vue'
 import SkeletonList from '@/components/SkeletonList.vue'
@@ -18,6 +18,7 @@ import UiCard from '@/components/ui/UiCard.vue'
 import { useAsync } from '@/composables/useAsync'
 import { useFavorites } from '@/composables/useFavorites'
 import { usePolling } from '@/composables/usePolling'
+import { useToast } from '@/composables/useToast'
 import { formatClock } from '@/lib/format'
 import { isTransport, STOP_NOUN, TRANSPORT_LABEL } from '@/lib/transports'
 import { haptic, openLink } from '@/telegram'
@@ -27,6 +28,7 @@ const POLL_INTERVAL_MS = 30_000
 const route = useRoute()
 const router = useRouter()
 const favs = useFavorites()
+const toast = useToast()
 
 const rawTransport = computed(() => String(route.params.t ?? ''))
 const transport = computed<Transport | null>(() =>
@@ -144,18 +146,39 @@ async function refreshArrivals(): Promise<void> {
   await arrivals.run()
 }
 
+async function undoRemove(stationRef: StationRefDto, alias: string): Promise<void> {
+  try {
+    await favs.rename(stationRef, alias)
+    haptic('success')
+  } catch {
+    toast.show({ message: 'No se pudo deshacer' })
+  }
+}
+
 async function onToggle(): Promise<void> {
   const stationRef = detail.value?.ref
   if (!stationRef || toggling.value) return
   toggling.value = true
+  const alias = favorite.value?.alias ?? stationRef.name
+  const wasFavorite = favorite.value !== undefined
   try {
     const nowFavorite = await favs.toggle(stationRef)
-    if (nowFavorite) {
+    if (wasFavorite && nowFavorite) {
+      toast.show({ message: 'No se pudo quitar de favoritos' })
+    } else if (!wasFavorite && !nowFavorite) {
+      toast.show({ message: 'No se pudo guardar' })
+    } else if (nowFavorite) {
       starPop.value += 1
       haptic('success')
+      toast.show({ message: 'Guardado en favoritos', durationMs: 2500 })
     } else {
       editing.value = false
       haptic('light')
+      toast.show({
+        message: 'Quitado de favoritos',
+        actionLabel: 'Deshacer',
+        onAction: () => void undoRemove(stationRef, alias),
+      })
     }
   } finally {
     toggling.value = false
@@ -197,8 +220,8 @@ usePolling(() => {
   return arrivals.run()
 }, POLL_INTERVAL_MS)
 
-onMounted(() => {
-  void favs.load()
+onMounted(async () => {
+  await favs.load()
   loadAll()
 })
 
@@ -212,7 +235,7 @@ watch(
 </script>
 
 <template>
-  <section class="flex flex-col gap-4 p-4 md:p-6">
+  <section class="flex flex-col gap-4 p-4 md:p-6 max-lg:pb-24">
     <StateViews v-if="transport === null" kind="empty" message="Transporte no válido." />
 
     <template v-else>
@@ -406,32 +429,23 @@ watch(
 
           <!-- Columna derecha: mapa, acciones y líneas -->
           <div class="flex min-w-0 flex-col gap-4 lg:sticky lg:top-4">
-            <UiCard padding="none" class="overflow-hidden">
-              <MiniMap
-                :markers="mapMarkers"
-                :selected-id="mapMarkers[0]?.id"
-                height-class="h-64 lg:h-[24rem]"
-                :interactive="false"
-                :show-label="false"
-                rounded
-              />
-            </UiCard>
-
-            <div class="grid grid-cols-1 gap-2">
+            <!-- Móvil: acciones antes que el mapa; escritorio: mapa arriba -->
+            <div class="grid grid-cols-2 gap-2 max-lg:order-1 lg:order-2">
               <UiButton
                 block
                 variant="secondary"
+                class="max-lg:hidden lg:col-span-2"
+                :disabled="toggling || !detail"
                 :aria-pressed="favorite !== undefined ? 'true' : 'false'"
-                :disabled="toggling"
                 @click="onToggle"
               >
                 <Star
                   :key="starPop"
-                  :size="18"
+                  :size="20"
                   :class="[favorite !== undefined ? 'fill-current' : '', starPop > 0 ? 'star-pop' : '']"
                   aria-hidden="true"
                 />
-                {{ favorite ? 'Quitar de favoritos' : 'Guardar en favoritos' }}
+                {{ favorite !== undefined ? 'Quitar de Inicio' : 'Guardar en Inicio' }}
               </UiButton>
               <UiButton
                 v-if="favorite !== undefined && !editing"
@@ -446,6 +460,7 @@ watch(
               <UiButton
                 block
                 variant="secondary"
+                :class="{ 'col-span-2': favorite === undefined || editing }"
                 @click="openLink(mapsUrl(detail.lat, detail.lon))"
               >
                 <Navigation :size="18" aria-hidden="true" />
@@ -453,10 +468,21 @@ watch(
               </UiButton>
             </div>
 
+            <UiCard padding="none" class="overflow-hidden max-lg:order-2 lg:order-1">
+              <MiniMap
+                :markers="mapMarkers"
+                :selected-id="mapMarkers[0]?.id"
+                height-class="h-64 lg:h-[24rem]"
+                :interactive="false"
+                :show-label="false"
+                rounded
+              />
+            </UiCard>
+
             <section
               v-if="detail.lines.length > 0"
               aria-labelledby="lines-title"
-              class="flex flex-col gap-2"
+              class="order-3 flex flex-col gap-2"
             >
               <h2 id="lines-title" class="text-headline text-text">Líneas que pasan</h2>
               <div class="flex flex-wrap gap-2">
@@ -484,6 +510,26 @@ watch(
           </div>
         </div>
       </PullToRefresh>
+
+      <!-- Móvil: guardar al alcance del pulgar, encima de la nav inferior -->
+      <div class="fixed inset-x-4 z-40 lg:hidden" :style="{ bottom: 'calc(var(--nav-h) + 8px)' }">
+        <button
+          type="button"
+          class="flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-6 text-base font-semibold shadow-float transition duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:scale-100"
+          :class="favorite !== undefined ? 'bg-surface-2 text-text' : 'bg-brand-pastel text-on-brand-pastel'"
+          :disabled="toggling || !detail"
+          :aria-pressed="favorite !== undefined ? 'true' : 'false'"
+          @click="onToggle"
+        >
+          <Star
+            :key="starPop"
+            :size="20"
+            :class="[favorite !== undefined ? 'fill-current' : '', starPop > 0 ? 'star-pop' : '']"
+            aria-hidden="true"
+          />
+          {{ favorite !== undefined ? 'Quitar de Inicio' : 'Guardar en Inicio' }}
+        </button>
+      </div>
     </template>
   </section>
 </template>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ChevronLeft } from "@lucide/vue";
+import { hasNativeBack } from "@/telegram";
 
 withDefaults(
   defineProps<{
@@ -41,7 +42,7 @@ const emit = defineEmits<{ back: [] }>();
     <div class="grid h-[44px] grid-cols-[44px_1fr_44px] items-center">
       <div class="flex h-[44px] w-[44px] items-center justify-center">
         <button
-          v-if="back"
+          v-if="back && !hasNativeBack()"
           type="button"
           class="flex h-[44px] w-[44px] items-center justify-center text-brand"
           aria-label="Atrás"

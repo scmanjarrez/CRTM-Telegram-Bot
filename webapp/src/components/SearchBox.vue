@@ -64,7 +64,7 @@ onBeforeUnmount(clearTimer)
       maxlength="64"
       :placeholder="placeholder"
       :autofocus="autofocus"
-      class="h-10 w-full rounded-[14px] border-0 bg-surface-2 pl-9 pr-11 text-text placeholder:text-hint focus:outline-none focus:ring-2 focus:ring-brand-pastel"
+      class="h-11 w-full rounded-[14px] border-0 bg-surface-2 pl-9 pr-11 text-base text-text placeholder:text-hint focus:outline-none focus:ring-2 focus:ring-brand-pastel"
       @input="onInput"
     />
     <button
