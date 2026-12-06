@@ -254,15 +254,6 @@ watch(
         <div class="flex flex-col gap-1 px-1">
           <h1 class="text-title break-words text-text">{{ displayName }}</h1>
           <p class="text-footnote text-hint">{{ subtitle }}</p>
-          <div class="flex flex-wrap gap-2 pt-1">
-            <LineBadge
-              v-for="line in detail.lines"
-              :key="line"
-              :transport="transport"
-              :line="line"
-              size="lg"
-            />
-          </div>
         </div>
 
         <div class="grid gap-4 lg:grid-cols-[1fr_420px] lg:items-start">
@@ -287,17 +278,13 @@ watch(
             </UiCard>
 
             <section aria-labelledby="arrivals-title" class="flex flex-col gap-3">
-              <div class="flex min-h-11 items-center justify-between gap-2 px-1">
-                <h2 id="arrivals-title" class="text-headline text-text">Próximas llegadas</h2>
-                <div class="flex items-center gap-1">
-                  <span v-if="fetchedAt" class="text-footnote text-hint">
-                    Actualizado a las {{ formatClock(fetchedAt) }}
-                  </span>
-                  <span v-else class="text-footnote text-hint">Sin datos todavía</span>
+              <div class="flex flex-col">
+                <div class="flex min-h-11 items-center justify-between gap-2 px-1">
+                  <h2 id="arrivals-title" class="text-headline text-text">Próximas llegadas</h2>
                   <UiButton
                     variant="ghost"
                     size="sm"
-                    class="!size-11 !min-h-11 !p-0"
+                    class="shrink-0 min-w-11 !size-11 !min-h-11 !p-0"
                     aria-label="Refrescar llegadas"
                     :disabled="arrivals.loading.value"
                     @click="arrivals.run"
@@ -309,6 +296,10 @@ watch(
                     />
                   </UiButton>
                 </div>
+                <p v-if="fetchedAt" class="text-footnote text-hint px-1">
+                  Actualizado a las {{ formatClock(fetchedAt) }}
+                </p>
+                <p v-else class="text-footnote text-hint px-1">Sin datos todavía</p>
               </div>
 
               <SkeletonList v-if="arrivals.loading.value && !arrivals.data.value" :rows="3" />

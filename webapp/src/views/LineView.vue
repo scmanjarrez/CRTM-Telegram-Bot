@@ -111,7 +111,7 @@ watch(
           maxlength="64"
           placeholder="Filtrar estaciones"
           aria-label="Filtrar estaciones"
-          class="h-10 w-full rounded-control bg-surface-2 pr-4 pl-10 text-base text-text transition placeholder:text-hint focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          class="h-11 w-full rounded-control bg-surface-2 pr-4 pl-10 text-base text-text transition placeholder:text-hint focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
         />
       </div>
 

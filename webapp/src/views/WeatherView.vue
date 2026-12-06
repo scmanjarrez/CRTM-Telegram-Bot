@@ -188,7 +188,7 @@ function rangeStyle(day: WeatherSnapshotDto): Record<string, string> | null {
                 </span>
                 <span
                   v-if="hour.windSpeed !== null"
-                  class="flex items-center gap-0.5 whitespace-nowrap text-[11px] tabular-nums text-hint"
+                  class="flex items-center gap-0.5 whitespace-nowrap text-xs tabular-nums text-hint"
                 >
                   <Navigation2
                     v-if="hour.windBearing !== null"

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, type Component } from "vue";
+import { computed, onMounted, onUnmounted, ref, type Component } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import {
   ChevronRight,
@@ -32,6 +32,7 @@ import { weatherIconFor } from "@/lib/weatherIcons";
 const MAX_CONCURRENT = 3;
 const MAX_ARRIVALS = 2;
 const POLL_MS = 30_000;
+const LOAD_TIMEOUT_MS = 8_000;
 
 interface CardState {
   status: "loading" | "ok" | "error";
@@ -114,13 +115,46 @@ function updatedLabel(iso: string): string {
   return date.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
 }
 
+// Temporizadores activos; se limpian al resolver y al desmontar.
+const timers = new Set<ReturnType<typeof setTimeout>>();
+
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const id = setTimeout(() => {
+      timers.delete(id);
+      reject(new Error("timeout"));
+    }, ms);
+    timers.add(id);
+    p.then(
+      (value) => {
+        clearTimeout(id);
+        timers.delete(id);
+        resolve(value);
+      },
+      (err: unknown) => {
+        clearTimeout(id);
+        timers.delete(id);
+        reject(err);
+      },
+    );
+  });
+}
+
+onUnmounted(() => {
+  for (const id of timers) clearTimeout(id);
+  timers.clear();
+});
+
 async function loadOne(fav: FavoriteDto): Promise<void> {
   const key = keyOf(fav.ref);
   if (cards.value[key] === undefined) {
     cards.value[key] = { status: "loading", rows: [], fetchedAt: null };
   }
   try {
-    const res = await api.arrivals(fav.ref.transport, fav.ref.stationId);
+    const res = await withTimeout(
+      api.arrivals(fav.ref.transport, fav.ref.stationId),
+      LOAD_TIMEOUT_MS,
+    );
     cards.value[key] = {
       status: "ok",
       rows: res.arrivals.slice(0, MAX_ARRIVALS),
@@ -240,10 +274,11 @@ onMounted(() => {
               <li
                 v-for="fav in favs.favorites.value"
                 :key="keyOf(fav.ref)"
+                class="flex items-center"
               >
                 <RouterLink
                   :to="stopPath(fav.ref.transport, fav.ref.stationId)"
-                  class="flex min-h-[72px] items-center gap-3 px-4 py-3 text-text no-underline transition duration-[120ms] active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-pastel motion-reduce:transition-none"
+                  class="flex min-h-[72px] min-w-0 flex-1 items-center gap-3 px-4 py-3 text-text no-underline transition duration-[120ms] active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-pastel motion-reduce:transition-none"
                 >
                   <span
                     class="flex size-10 shrink-0 items-center justify-center rounded-full"
@@ -310,6 +345,14 @@ onMounted(() => {
                     </div>
                   </div>
                 </RouterLink>
+                <button
+                  v-if="cardOf(fav)?.status === 'error'"
+                  type="button"
+                  class="mr-2 min-h-11 shrink-0 rounded-full px-3 text-footnote font-medium text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel"
+                  @click="loadOne(fav)"
+                >
+                  Reintentar
+                </button>
               </li>
             </ul>
           </UiCard>

@@ -33,7 +33,15 @@ const RECENT_MAX = 6
 const RECENT_DELAY_MS = 1200
 const GROUP_PREVIEW = 5
 
-const EXAMPLES = ['Sol', 'Atocha', 'Casal', '27', '5'] as const
+const EXAMPLES_ALL = ['Sol', 'Atocha', 'Casal', '27', '5'] as const
+
+const EXAMPLES: Record<Transport, readonly string[]> = {
+  metro: ['Sol', 'Atocha', 'Nuevos Ministerios'],
+  cercanias: ['Atocha', 'Chamartín', 'Sol'],
+  emt: ['Sol', 'Casal', '27', '5'],
+  interurbanos: ['Alcobendas', 'Moncloa', 'Pozuelo'],
+  bicimad: ['Sol', 'Retiro', 'Atocha'],
+}
 
 const chipsRow = ref<HTMLElement | null>(null)
 const chipsAtEnd = ref(true)
@@ -153,6 +161,10 @@ function fillQuery(value: string): void {
   query.value = value
 }
 
+const examples = computed<readonly string[]>(() =>
+  transport.value === null ? EXAMPLES_ALL : EXAMPLES[transport.value],
+)
+
 function favoriteAlias(stop: StationRefDto): string | undefined {
   return favorites.find(stop.transport, stop.stationId)?.alias || undefined
 }
@@ -180,12 +192,29 @@ function isStopFavorite(stop: StationRefDto): boolean {
   return favorites.isFavorite(stop.transport, stop.stationId)
 }
 
+async function undoRemove(stop: StationRefDto, alias: string): Promise<void> {
+  try {
+    await favorites.rename(stop, alias)
+  } catch {
+    toast.show({ message: 'No se pudo deshacer' })
+  }
+}
+
 async function toggleFavorite(stop: StationRefDto): Promise<void> {
   const was = isStopFavorite(stop)
+  // Alias previo, por si hay que deshacer el borrado.
+  const alias = favorites.find(stop.transport, stop.stationId)?.alias ?? stop.name
   // toggle ya lanza haptic y devuelve el estado final (si falla, el anterior).
   const now = await favorites.toggle(stop)
-  if (now !== was) {
-    toast.show({ message: now ? 'Guardado en favoritos' : 'Quitado de favoritos' })
+  if (now === was) return
+  if (now) {
+    toast.show({ message: 'Guardado en favoritos' })
+  } else {
+    toast.show({
+      message: 'Quitado de favoritos',
+      actionLabel: 'Deshacer',
+      onAction: () => void undoRemove(stop, alias),
+    })
   }
 }
 
@@ -278,7 +307,7 @@ onBeforeUnmount(clearRecentTimer)
         <section aria-labelledby="search-examples-title" class="flex flex-col gap-2">
           <h2 id="search-examples-title" class="px-1 text-footnote text-hint">Prueba con…</h2>
           <ul class="flex flex-wrap gap-2">
-            <li v-for="example in EXAMPLES" :key="example">
+            <li v-for="example in examples" :key="example">
               <UiChip as="button" @click="fillQuery(example)">
                 {{ example }}
               </UiChip>
