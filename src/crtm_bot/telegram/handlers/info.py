@@ -5,19 +5,9 @@ from telegram import Update
 from crtm_bot.telegram import replies
 from crtm_bot.telegram.context import CustomContext
 from crtm_bot.telegram.handlers import guards
+from crtm_bot.telegram.markup.common import open_app_kb
 from crtm_bot.telegram.messages import DONATE, HELP
 from crtm_bot.telegram.views import menus
-
-
-@guards.started_only
-async def menu(update: Update, context: CustomContext) -> None:
-    """Show the interactive main menu.
-
-    Args:
-        update: Update that triggered the command.
-        context: Telegram context holding the bot data.
-    """
-    await menus.main_menu(update, context)
 
 
 @guards.started_only
@@ -39,7 +29,13 @@ async def bot_help(update: Update, context: CustomContext) -> None:
         update: Update that triggered the command.
         context: Telegram context holding the bot data.
     """
-    await replies.send(update, context.bot_data["db"], HELP)
+    cfg = context.bot_data["config"]
+    await replies.send(
+        update,
+        context.bot_data["db"],
+        HELP,
+        reply_markup=open_app_kb(cfg.webapp.url),
+    )
 
 
 @guards.started_only

@@ -122,6 +122,22 @@ def get_station(
     return to_ref(transport, station)
 
 
+def get_record(
+    cache: AppCache, transport: Transport, station_id: str
+) -> StationRecord | None:
+    """Look up the full station record by its identifier.
+
+    Args:
+        cache: In-memory cache of transport data.
+        transport: Transport network the station belongs to.
+        station_id: Station identifier as stored in the references.
+
+    Returns:
+        The station record, or None if it is not found.
+    """
+    return _lookup(cache, transport, station_id)
+
+
 def iter_stations(
     cache: AppCache, transport: Transport
 ) -> Iterable[StationRecord]:

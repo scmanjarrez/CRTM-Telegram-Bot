@@ -10,26 +10,27 @@ from telegram.ext import (
     CommandHandler,
     InlineQueryHandler,
     MessageHandler,
-    TypeHandler,
     filters,
 )
 
 from crtm_bot.telegram.context import CustomApplication, CustomContext
 from crtm_bot.telegram.handlers import (
     account,
+    admin,
     callbacks,
     conversation,
     info,
     inline,
+    location,
     lookup,
 )
+from crtm_bot.telegram.views import fares, plans, routes
 
 logger = logging.getLogger(__name__)
 
 
 COMMANDS = (
     BotCommand("start", "Inicia el bot (obligatorio la primera vez)"),
-    BotCommand("menu", "Menú interactivo"),
     BotCommand("tiempo", "Información sobre el tiempo"),
     BotCommand("bici", "Estadísticas de la estación de bicimad"),
     BotCommand("metro", "Tiempos de la estación de metro"),
@@ -38,6 +39,10 @@ COMMANDS = (
     BotCommand("interurbano", "Tiempos de la parada de interurbano"),
     BotCommand("favoritos", "Lista de favoritos"),
     BotCommand("renombrar", "Renombrar un favorito"),
+    BotCommand("cerca", "Paradas cercanas a tu ubicación"),
+    BotCommand("linea", "Paradas de una línea de autobús"),
+    BotCommand("planos", "Planos de transporte"),
+    BotCommand("tarifas", "Billetes y abonos"),
     BotCommand("ayuda", "Lista de comandos"),
     BotCommand("sugerir", "Enviar una sugerencia"),
     BotCommand("informar", "Informar sobre un problema"),
@@ -47,7 +52,7 @@ COMMANDS = (
 """Bot commands published in the Telegram command menu."""
 
 
-async def _auth_gate(update: Update, context: CustomContext) -> None:
+async def auth_gate(update: Update, context: CustomContext) -> None:
     """Silently drop updates from users not in allowed_ids.
 
     Args:
@@ -71,11 +76,8 @@ def register_handlers(application: CustomApplication) -> None:
     Args:
         application: Application where the handlers are registered.
     """
-    application.add_handler(TypeHandler(Update, _auth_gate), group=-1)
-
     command_handlers = (
         ("start", account.start),
-        ("menu", info.menu),
         ("tiempo", info.weather),
         ("bici", lookup.times),
         ("metro", lookup.times),
@@ -84,6 +86,11 @@ def register_handlers(application: CustomApplication) -> None:
         ("interurbano", lookup.times),
         ("favoritos", lookup.favorites),
         ("renombrar", lookup.rename),
+        ("cerca", location.nearby_command),
+        ("linea", routes.line_command),
+        ("planos", plans.plans_command),
+        ("tarifas", fares.fares_command),
+        ("actualizar", admin.refresh),
         ("ayuda", info.bot_help),
         ("sugerir", conversation.suggest),
         ("informar", conversation.report),
@@ -97,6 +104,12 @@ def register_handlers(application: CustomApplication) -> None:
         application.add_handler(
             CommandHandler(name, callback, filters=~filters.UpdateType.EDITED)
         )
+    application.add_handler(
+        MessageHandler(
+            filters.LOCATION & ~filters.UpdateType.EDITED,
+            location.location,
+        )
+    )
     application.add_handler(
         MessageHandler(
             filters.TEXT & ~filters.UpdateType.EDITED, conversation.text

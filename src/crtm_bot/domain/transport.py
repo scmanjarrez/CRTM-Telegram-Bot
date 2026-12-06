@@ -93,6 +93,17 @@ TRANSPORT_LABEL: Mapping[Transport, str] = MappingProxyType(
 )
 """Human-readable label of each transport."""
 
+TRANSPORT_EMOJI: Mapping[Transport, str] = MappingProxyType(
+    {
+        "bicimad": "🚲",
+        "metro": "🚇",
+        "cercanias": "🚆",
+        "emt": "🚌",
+        "interurbanos": "🚍",
+    }
+)
+"""Emoji representing each transport."""
+
 
 class StationRef(BaseModel, frozen=True):
     """Transport-agnostic reference to a stop or station.

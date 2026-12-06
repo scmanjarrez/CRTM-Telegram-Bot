@@ -3,7 +3,7 @@ typings/
 AGENTS.md
 CLAUDE.md
 /docker-compose.yaml
-server/
+/server/
 data/
 raw/
 temp/
@@ -111,3 +111,7 @@ ENV/
 
 # mypy
 .mypy_cache/
+webapp/node_modules/
+webapp/dist/
+webapp/.env.local
+webapp/.env.*.local

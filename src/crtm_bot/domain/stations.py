@@ -22,11 +22,15 @@ class BiciMadStation(BaseModel, frozen=True):
         number: Public station number, used as cache key.
         api_id: Numeric station identifier required by the BiciMad API.
         name: Human-readable station name.
+        lat: Latitude of the station.
+        lon: Longitude of the station.
     """
 
     number: str = Field(description="Public station number, cache key.")
     api_id: int = Field(description="Numeric station id for the BiciMad API.")
     name: str = Field(description="Human-readable station name.")
+    lat: float = Field(description="Latitude of the station.")
+    lon: float = Field(description="Longitude of the station.")
 
 
 class BusStation(CamelCaseModel, frozen=True):
@@ -35,10 +39,14 @@ class BusStation(CamelCaseModel, frozen=True):
     Attributes:
         id: Numeric bus stop identifier.
         name: Human-readable stop name.
+        lat: Latitude of the stop.
+        lon: Longitude of the stop.
     """
 
     id: int = Field(description="Numeric bus stop identifier.")
     name: str = Field(description="Human-readable stop name.")
+    lat: float = Field(description="Latitude of the stop.")
+    lon: float = Field(description="Longitude of the stop.")
 
 
 class MetroStation(CamelCaseModel, frozen=True):
@@ -113,11 +121,15 @@ class CercaniasStation(CamelCaseModel, frozen=True):
     Attributes:
         id: Numeric Cercanias station identifier.
         name: Human-readable station name.
+        lat: Latitude of the station.
+        lon: Longitude of the station.
         line_ids: Identifiers of the lines serving the station.
     """
 
     id: int = Field(description="Numeric Cercanias station identifier.")
     name: str = Field(description="Human-readable station name.")
+    lat: float = Field(description="Latitude of the station.")
+    lon: float = Field(description="Longitude of the station.")
     line_ids: Sequence[str] = Field(
         default_factory=list,
         description="Identifiers of the lines serving the station.",

@@ -8,7 +8,7 @@ from collections.abc import Generator, Sequence
 from dataclasses import dataclass
 from typing import Final
 
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 
 from crtm_bot.telegram import callback_data as cb
 
@@ -55,15 +55,6 @@ def make_button(text: str, data: cb.CallbackData) -> Button:
     return Button(text=text, callback_data=data.encode())
 
 
-def back_menu_button() -> Button:
-    """Build the button that returns to the main menu.
-
-    Returns:
-        The '« Menú' button.
-    """
-    return make_button("« Menú", cb.main())
-
-
 def update_button(data: cb.CallbackData) -> Button:
     """Build the button that refreshes the current view.
 
@@ -74,6 +65,42 @@ def update_button(data: cb.CallbackData) -> Button:
         The 'Actualizar' button.
     """
     return make_button("🔃 Actualizar 🔃", data)
+
+
+def app_button(
+    app_url: str,
+    label: str,
+    fragment: str = "",
+) -> InlineKeyboardButton:
+    """Build a button that opens the web app at a given route.
+
+    Args:
+        app_url: Base URL of the Mini App.
+        label: Text shown on the button.
+        fragment: Route fragment appended to the base URL, such as
+            '#/parada/emt/123'.
+
+    Returns:
+        A web_app inline button pointing to the route.
+    """
+    return InlineKeyboardButton(
+        text=label,
+        web_app=WebAppInfo(url=app_url + fragment),
+    )
+
+
+def open_app_kb(app_url: str | None) -> InlineKeyboardMarkup | None:
+    """Build a keyboard with a single button that opens the web app.
+
+    Args:
+        app_url: Base URL of the Mini App, or None when it is disabled.
+
+    Returns:
+        Keyboard with the 'Abrir app' button, or None without a URL.
+    """
+    if app_url is None:
+        return None
+    return InlineKeyboardMarkup([[app_button(app_url, "📱 Abrir app")]])
 
 
 def build_markup(rows: Sequence[Sequence[Button]]) -> InlineKeyboardMarkup:

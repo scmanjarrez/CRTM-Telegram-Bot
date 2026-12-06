@@ -1,5 +1,6 @@
 """Shared Telegram context types for handlers and bot setup."""
 
+import asyncio
 from typing import Literal, TypedDict, cast, override
 
 from pydantic import BaseModel, Field
@@ -8,8 +9,10 @@ from telegram.ext import Application, CallbackContext, ExtBot, JobQueue
 from crtm_bot.apis.bicimad.client import BiciMadClient
 from crtm_bot.apis.mbc.client import MbcClient
 from crtm_bot.apis.metro.client import MetroClient
+from crtm_bot.catalog.plans import PlanIndex
 from crtm_bot.db import repository
 from crtm_bot.domain.cache import AppCache
+from crtm_bot.domain.fares import FareTable
 from crtm_bot.domain.transport import Transport
 from crtm_bot.settings import AppConfig
 
@@ -56,6 +59,10 @@ class BotData(TypedDict):
         metro: Metro API client.
         bicimad: BiciMad API client.
         mbc: MBC bus API client.
+        plan_index: Index of downloaded plans and their state.
+        plan_locks: Per-plan locks serializing plan downloads.
+        force_download: Whether data must be downloaded even if fresh.
+        fares: Fare table loaded from the fares file.
     """
 
     config: AppConfig
@@ -64,6 +71,10 @@ class BotData(TypedDict):
     metro: MetroClient
     bicimad: BiciMadClient
     mbc: MbcClient
+    plan_index: PlanIndex
+    plan_locks: dict[str, asyncio.Lock]
+    force_download: bool
+    fares: FareTable
 
 
 class CustomContext(

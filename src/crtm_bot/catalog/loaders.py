@@ -25,6 +25,7 @@ from crtm_bot.domain.cache import (
     MetroInitialMap,
     MetroLineMap,
 )
+from crtm_bot.domain.routes import BusRoute, BusVariant
 from crtm_bot.domain.stations import (
     BiciMadStation,
     BusStation,
@@ -80,7 +81,11 @@ async def _load_bicimad_raw_data(path: Path) -> BiciMadCache:
         async for raw_data in ijson.items_async(f, "item"):
             data = BiciMadStationElement.model_validate(raw_data)
             station = BiciMadStation(
-                number=data.number, api_id=data.id, name=data.name
+                number=data.number,
+                api_id=data.id,
+                name=data.name,
+                lat=data.geometry.coordinates[1],
+                lon=data.geometry.coordinates[0],
             )
             station_id_map[station.number] = station
             name_map[station.name] = station
@@ -144,6 +149,8 @@ async def _load_cercanias_raw_data(path: Path) -> CercaniasCache:
             station = CercaniasStation(
                 id=data.station.code,
                 name=data.station.name,
+                lat=data.station.latitude,
+                lon=data.station.longitude,
                 line_ids=list({route.line_name for route in data.routes}),
             )
             station_id_map[station.id] = station
@@ -161,41 +168,125 @@ async def _load_cercanias_raw_data(path: Path) -> CercaniasCache:
     )
 
 
+def _stop_code_map(line: BusLineElement) -> dict[str, int]:
+    """Map the internal stop identifiers of a line to public stop codes.
+
+    Args:
+        line: Bus line element holding the stops of the line.
+
+    Returns:
+        Public stop code indexed by internal stop identifier.
+    """
+    return {stop.id: stop.code for stop in line.stops}
+
+
+def _build_variants(line: BusLineElement) -> tuple[BusVariant, ...]:
+    """Build the deduplicated variants of a bus line.
+
+    Keeps, for each (direction, headsign) pair, the stop sequence with
+    the most stops. Unknown stop identifiers are dropped and variants
+    without stops are discarded.
+
+    Args:
+        line: Bus line element holding the direction sequences.
+
+    Returns:
+        Variants sorted by direction and headsign.
+    """
+    id_to_code = _stop_code_map(line)
+    best: dict[tuple[int, str], tuple[int, ...]] = {}
+    for sequence in line.route_data.direction_sequences:
+        stop_codes = tuple(
+            id_to_code[stop_id]
+            for stop_id in sequence.stop_ids
+            if stop_id in id_to_code
+        )
+        if not stop_codes:
+            continue
+        key = (sequence.direction, sequence.headsign)
+        current = best.get(key)
+        if current is None or len(stop_codes) > len(current):
+            best[key] = stop_codes
+    return tuple(
+        BusVariant(direction=direction, headsign=headsign, stop_ids=stop_ids)
+        for (direction, headsign), stop_ids in sorted(best.items())
+    )
+
+
+def _build_bus_route(line: BusLineElement) -> BusRoute:
+    """Build the route model of a bus line.
+
+    Args:
+        line: Bus line element to convert.
+
+    Returns:
+        Route with its public code, name and variants.
+    """
+    header = line.route_data
+    return BusRoute(
+        route_id=header.route_id,
+        code=header.route_code,
+        name=header.line_name,
+        variants=_build_variants(line),
+    )
+
+
 async def _load_bus_raw_data(path: Path) -> BusCache:
-    """Load bus stops and line codes from the given raw data file.
+    """Load bus stops, routes and stop-to-route links from a raw file.
 
     Args:
         path: Bus raw data file (EMT or interurban) to read.
 
     Returns:
-        Cache indexed by stop code, stop name and API route id.
+        Cache indexed by stop code, stop name, API route id and stop code
+        with the public line codes serving each stop.
     """
     station_id_map: dict[int, BusStation] = {}
     name_map: dict[str, BusStation] = {}
     route_codes: dict[str, str] = {}
+    routes: dict[str, BusRoute] = {}
+    stop_routes: defaultdict[int, set[str]] = defaultdict(set)
     async with await anyio.open_file(path, mode="rb") as f:
         async for raw_data in ijson.items_async(f, "item"):
             line = BusLineElement.model_validate(raw_data)
-            route_codes[line.route_data.route_id] = line.route_data.route_code
+            route = _build_bus_route(line)
+            routes[route.route_id] = route
+            route_codes[route.route_id] = route.code
             for data in line.stops:
-                station = BusStation(id=data.code, name=data.name)
+                station = BusStation(
+                    id=data.code,
+                    name=data.name,
+                    lat=data.latitude,
+                    lon=data.longitude,
+                )
                 station_id_map[station.id] = station
                 name_map[station.name] = station
+            for variant in route.variants:
+                for stop_code in variant.stop_ids:
+                    stop_routes[stop_code].add(route.code)
 
     return BusCache(
         station_id_map=station_id_map,
         name_map=name_map,
         route_codes=route_codes,
+        routes=routes,
+        stop_routes={
+            stop_code: tuple(sorted(codes))
+            for stop_code, codes in stop_routes.items()
+        },
     )
 
 
-async def load_cache(application: CacheApplication) -> AppCache:
+async def load_cache(
+    application: CacheApplication, *, force: bool = False
+) -> AppCache:
     """Update transport data and cache.
 
     Falls back to the existing raw data files when a download fails.
 
     Args:
         application: Telegram application holding the API managers.
+        force: Download the data even when the raw files are still fresh.
 
     Returns:
         In-memory cache of all transport data.
@@ -205,7 +296,7 @@ async def load_cache(application: CacheApplication) -> AppCache:
             after the download attempt.
     """
     cfg = application.bot_data["config"]
-    await download_api_data(application)
+    await download_api_data(application, force=force)
     await _ensure_raw_data_files(cfg.paths)
     bicimad_cache = await _load_bicimad_raw_data(cfg.paths.bicimad_json)
     metro_cache = await _load_metro_raw_data(cfg.paths.metro_json)

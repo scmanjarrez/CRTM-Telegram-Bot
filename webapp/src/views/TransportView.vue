@@ -1,0 +1,275 @@
+<script setup lang="ts">
+import { computed, ref, watch } from "vue";
+import { RouterLink, useRouter, useRoute } from "vue-router";
+import { X } from "@lucide/vue";
+import { api } from "@/api/client";
+import type {
+  LinesDto,
+  NearbyStopDto,
+  RouteMatchDto,
+  SearchDto,
+  StationRefDto,
+  Transport,
+} from "@/api/types";
+import { useAsync } from "@/composables/useAsync";
+import LineBadge from "@/components/LineBadge.vue";
+import SearchBox from "@/components/SearchBox.vue";
+import SkeletonList from "@/components/SkeletonList.vue";
+import StateViews from "@/components/StateViews.vue";
+import StopListItem from "@/components/StopListItem.vue";
+import StopPeek from "@/components/StopPeek.vue";
+import StopsMap from "@/components/StopsMap.vue";
+import SegmentedControl from "@/components/ui/SegmentedControl.vue";
+import ListGroup from "@/components/ui/ListGroup.vue";
+import ListRow from "@/components/ui/ListRow.vue";
+import PageHeader from "@/components/ui/PageHeader.vue";
+import UiCard from "@/components/ui/UiCard.vue";
+import { TRANSPORT_LABEL, hasLines, isTransport } from "@/lib/transports";
+
+const route = useRoute();
+const router = useRouter();
+
+const transport = computed<Transport | null>(() => {
+  const raw = String(route.params.t ?? "");
+  return isTransport(raw) ? raw : null;
+});
+
+const title = computed(() =>
+  transport.value === null ? "Transporte no válido" : TRANSPORT_LABEL[transport.value],
+);
+
+function goBack(): void {
+  if (typeof window.history.state?.back === "string") {
+    router.back();
+  } else {
+    void router.push("/");
+  }
+}
+
+const query = ref("");
+const trimmedQuery = computed(() => query.value.trim());
+const hasQuery = computed(() => trimmedQuery.value.length > 0);
+
+// Código de línea EMT/interurbanos: letra opcional, 1-3 dígitos, letra opcional (p. ej. 27, C1, N2).
+const ROUTE_CODE_RE = /^[A-Za-z]?\d{1,3}[A-Za-z]?$/;
+const SEARCH_SKIN =
+  "[&_input]:min-h-10 [&_input]:h-10 [&_input]:rounded-[14px] [&_input]:bg-surface-2 [&_input]:pl-10 [&_input]:text-base [&_svg]:size-5";
+const ROUTE_EXAMPLES = ["27", "C1", "N2"] as const;
+const showLines = computed(() => transport.value !== null && hasLines(transport.value));
+const supportsRoutes = computed(
+  () => transport.value === "emt" || transport.value === "interurbanos",
+);
+const isRouteMode = computed(() => supportsRoutes.value && ROUTE_CODE_RE.test(trimmedQuery.value));
+const showStops = computed(() => hasQuery.value && !isRouteMode.value);
+const showRoutes = computed(() => hasQuery.value && isRouteMode.value);
+
+type Vista = "lista" | "mapa";
+const vista = computed<Vista>(() =>
+  transport.value !== null && route.query.vista === "mapa" ? "mapa" : "lista",
+);
+const isMapa = computed(() => vista.value === "mapa");
+const vistaOptions = computed<{ value: Vista; label: string }[]>(() => [
+  { value: "lista", label: showLines.value ? "Líneas" : "Buscar" },
+  { value: "mapa", label: "Mapa" },
+]);
+
+function setVista(next: Vista): void {
+  void router.replace({
+    query: { ...route.query, vista: next === "mapa" ? "mapa" : undefined },
+  });
+}
+
+const mapTransports = computed<Transport[]>(() =>
+  transport.value === null ? [] : [transport.value],
+);
+const selected = ref<NearbyStopDto | null>(null);
+const selectedKey = computed<string | null>(() =>
+  selected.value === null ? null : `${selected.value.ref.transport}:${selected.value.ref.stationId}`,
+);
+watch(transport, () => {
+  selected.value = null;
+});
+
+async function loadLines(): Promise<LinesDto> {
+  const t = transport.value;
+  if (t === null || !hasLines(t)) return { lines: [] };
+  return api.lines(t);
+}
+
+async function loadStops(): Promise<SearchDto> {
+  const t = transport.value;
+  if (t === null || !showStops.value) return { results: [] };
+  return api.search(trimmedQuery.value, t);
+}
+
+async function loadRoutes(): Promise<RouteMatchDto[]> {
+  const t = transport.value;
+  if (t === null || !showRoutes.value) return [];
+  const data = await api.routeSearch(trimmedQuery.value);
+  return data.routes.filter((r) => r.transport === t);
+}
+
+const lines = useAsync(loadLines, { immediate: false });
+const stops = useAsync(loadStops, { immediate: false });
+const routes = useAsync(loadRoutes, { immediate: false });
+
+const lineCodes = computed<string[]>(() => lines.data.value?.lines ?? []);
+const stopResults = computed<StationRefDto[]>(() => stops.data.value?.results ?? []);
+const routeResults = computed<RouteMatchDto[]>(() => routes.data.value ?? []);
+
+watch(
+  transport,
+  () => {
+    void lines.run();
+  },
+  { immediate: true },
+);
+
+watch(
+  [transport, trimmedQuery],
+  () => {
+    void stops.run();
+    void routes.run();
+  },
+  { immediate: true },
+);
+</script>
+
+<template>
+  <section :class="isMapa ? 'flex h-[100dvh] flex-col gap-3' : 'flex flex-col gap-5 pb-4'">
+    <PageHeader :title="title" mode="nav" back @back="goBack" />
+
+    <div v-if="transport !== null" class="px-4 md:px-6">
+      <SegmentedControl
+        :model-value="vista"
+        :options="vistaOptions"
+        aria-label="Vista"
+        @update:model-value="setVista"
+      />
+    </div>
+
+    <div v-if="!isMapa" class="flex flex-col gap-5 px-4 md:px-6">
+      <template v-if="transport === null">
+        <StateViews kind="empty" message="Transporte no válido." />
+      </template>
+
+      <template v-else>
+        <!-- Metro / Cercanías: lista agrupada de líneas -->
+        <section v-if="showLines" aria-label="Líneas" class="flex flex-col gap-3">
+          <SkeletonList v-if="lines.loading.value && !lines.data.value" :rows="2" />
+          <StateViews
+            v-else-if="lines.error.value"
+            :kind="lines.notStarted.value ? 'not-started' : 'error'"
+            @retry="lines.run"
+          />
+          <StateViews v-else-if="lineCodes.length === 0" kind="empty" />
+          <ListGroup v-else header="Líneas">
+            <ListRow
+              v-for="code in lineCodes"
+              :key="code"
+              :title="`Línea ${code}`"
+              :to="`/linea/${transport}/${encodeURIComponent(code)}`"
+              chevron
+            >
+              <template #leading>
+                <LineBadge :transport="transport" :line="code" size="md" />
+              </template>
+            </ListRow>
+          </ListGroup>
+        </section>
+
+        <!-- Buscador destacado -->
+        <div class="flex flex-col gap-2">
+          <div :class="SEARCH_SKIN">
+            <SearchBox v-model="query" :placeholder="`Buscar en ${title}`" />
+          </div>
+
+          <p v-if="!hasQuery" class="text-xs text-hint">
+            <template v-if="supportsRoutes">Escribe un código de línea o un nombre/nº de parada.</template>
+            <template v-else>Escribe un nombre o nº de parada.</template>
+          </p>
+
+          <ul v-if="supportsRoutes && !hasQuery" class="flex flex-wrap gap-2" aria-label="Ejemplos">
+            <li v-for="example in ROUTE_EXAMPLES" :key="example">
+              <button
+                type="button"
+                class="inline-flex min-h-10 items-center rounded-full bg-surface-2 px-3 text-sm font-medium text-text active:opacity-80 transition-opacity duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                @click="query = example"
+              >
+                {{ example }}
+              </button>
+            </li>
+          </ul>
+        </div>
+
+        <!-- EMT / interurbanos: resultados de línea por código -->
+        <section v-if="showRoutes" aria-label="Rutas" class="flex flex-col gap-3">
+          <SkeletonList v-if="routes.loading.value && !routes.data.value" :rows="2" />
+          <StateViews
+            v-else-if="routes.error.value"
+            :kind="routes.notStarted.value ? 'not-started' : 'error'"
+            @retry="routes.run"
+          />
+          <StateViews v-else-if="routeResults.length === 0" kind="empty" />
+          <ul v-else class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+            <li v-for="r in routeResults" :key="`${r.transport}-${r.routeId}`">
+              <UiCard
+                as="RouterLink"
+                :to="`/ruta/${r.transport}/${encodeURIComponent(r.routeId)}`"
+                padding="sm"
+                interactive
+                class="flex min-h-14 items-center gap-3 text-text no-underline"
+              >
+                <LineBadge :transport="r.transport" :line="r.code" size="lg" />
+                <span class="min-w-0 flex-1 truncate font-semibold">{{ r.name }}</span>
+              </UiCard>
+            </li>
+          </ul>
+        </section>
+
+        <!-- Búsqueda de paradas por nombre / nº -->
+        <section v-if="showStops" aria-label="Paradas" class="flex flex-col gap-3">
+          <SkeletonList v-if="stops.loading.value && !stops.data.value" :rows="3" />
+          <StateViews
+            v-else-if="stops.error.value"
+            :kind="stops.notStarted.value ? 'not-started' : 'error'"
+            @retry="stops.run"
+          />
+          <StateViews v-else-if="stopResults.length === 0" kind="empty" />
+          <ul v-else class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+            <li v-for="item in stopResults" :key="`${item.transport}-${item.stationId}`">
+              <StopListItem :item="item" />
+            </li>
+          </ul>
+        </section>
+      </template>
+    </div>
+
+    <div v-else class="relative min-h-0 flex-1">
+      <StopsMap
+        :transports="mapTransports"
+        :selected-key="selectedKey"
+        @select="selected = $event"
+        @tap="selected = null"
+      />
+      <UiCard
+        v-if="selected"
+        variant="card"
+        padding="none"
+        class="absolute inset-x-4 bottom-4 z-[600] shadow-float"
+      >
+        <div class="flex justify-end px-2 pt-2">
+          <button
+            type="button"
+            class="flex size-10 items-center justify-center rounded-full text-hint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel"
+            aria-label="Cerrar"
+            @click="selected = null"
+          >
+            <X :size="20" aria-hidden="true" />
+          </button>
+        </div>
+        <StopPeek :stop="selected" />
+      </UiCard>
+    </div>
+  </section>
+</template>

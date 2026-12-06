@@ -1,0 +1,175 @@
+valid-from = "2026-01-01"
+source = "https://www.crtm.es/billetes-y-tarifas/"
+
+[[groups]]
+name = "Billetes sencillos"
+
+# fuente: https://www.crtm.es/billetes-y-tarifas/buscador/sencillos-y-10-viajes/
+[[groups.items]]
+name = "Metro"
+price = "Por confirmar"
+
+# fuente: https://www.crtm.es/billetes-y-tarifas/buscador/sencillos-y-10-viajes/
+[[groups.items]]
+name = "EMT"
+price = "Por confirmar"
+note = "Se compra a bordo."
+
+# fuente: https://www.crtm.es/billetes-y-tarifas/buscador/sencillos-y-10-viajes/
+[[groups.items]]
+name = "Interurbanos"
+price = "Por confirmar"
+
+# fuente: https://www.renfe.com/es/es/cercanias/cercanias-madrid/tarifas/billetes
+[[groups.items]]
+name = "Cercanías"
+price = "Por confirmar"
+note = "Tarifas en Renfe."
+
+[[groups]]
+name = "Metrobús / 10 viajes"
+
+# fuente: https://www.crtm.es/billetes-y-tarifas/buscador/sencillos-y-10-viajes/
+[[groups.items]]
+name = "General"
+price = "Desde 1,50 €"
+note = "1 a 10 viajes."
+
+# fuente: https://www.crtm.es/billetes-y-tarifas/buscador/sencillos-y-10-viajes-discapacidad-65/
+[[groups.items]]
+name = "Discapacidad ≥65%"
+price = "Desde 1,20 €"
+
+# fuente: https://www.crtm.es/billetes-y-tarifas/buscador/sencillos-y-10-viajes-familia-numerosa-general/
+[[groups.items]]
+name = "Familia numerosa general"
+price = "Desde 1,20 €"
+
+# fuente: https://www.crtm.es/billetes-y-tarifas/buscador/sencillos-y-10-viajes-familia-numerosa-general-plus-discapacidad-65/
+[[groups.items]]
+name = "Familia numerosa general + discapacidad ≥65%"
+price = "Desde 0,90 €"
+
+# fuente: https://www.crtm.es/billetes-y-tarifas/buscador/sencillos-y-10-viajes-familia-numerosa-especial/
+[[groups.items]]
+name = "Familia numerosa especial"
+price = "Desde 0,70 €"
+
+# fuente: https://www.crtm.es/billetes-y-tarifas/buscador/sencillos-y-10-viajes-familia-numerosa-especial-plus-discapacidad-65/
+[[groups.items]]
+name = "Familia numerosa especial + discapacidad ≥65%"
+price = "Desde 1,20 €"
+note = "Validez limitada."
+
+[[groups]]
+name = "Abono 30 días por zona"
+
+# fuente: https://www.crtm.es/billetes-y-tarifas/buscador/abono-30-dias/
+[[groups.items]]
+name = "General (precio desde, sin zona)"
+price = "Desde 28,70 €"
+note = "Precio por zona pendiente de confirmar."
+
+# fuente: https://www.crtm.es/billetes-y-tarifas/buscador/abono-30-dias/
+[[groups.items]]
+name = "Zona A"
+price = "Por confirmar"
+
+# fuente: https://www.crtm.es/billetes-y-tarifas/buscador/abono-30-dias/
+[[groups.items]]
+name = "Zona B1"
+price = "Por confirmar"
+
+# fuente: https://www.crtm.es/billetes-y-tarifas/buscador/abono-30-dias/
+[[groups.items]]
+name = "Zona B2"
+price = "Por confirmar"
+
+# fuente: https://www.crtm.es/billetes-y-tarifas/buscador/abono-30-dias/
+[[groups.items]]
+name = "Zona B3"
+price = "Por confirmar"
+
+# fuente: https://www.crtm.es/billetes-y-tarifas/buscador/abono-30-dias/
+[[groups.items]]
+name = "Zona C1"
+price = "Por confirmar"
+
+# fuente: https://www.crtm.es/billetes-y-tarifas/buscador/abono-30-dias/
+[[groups.items]]
+name = "Zona C2"
+price = "Por confirmar"
+
+# fuente: https://www.crtm.es/billetes-y-tarifas/buscador/abono-30-dias/
+[[groups.items]]
+name = "Zona E1"
+price = "Por confirmar"
+
+# fuente: https://www.crtm.es/billetes-y-tarifas/buscador/abono-30-dias/
+[[groups.items]]
+name = "Zona E2"
+price = "Por confirmar"
+
+[[groups]]
+name = "Abono joven"
+
+# fuente: https://www.crtm.es/billetes-y-tarifas/buscador/abono-joven/
+[[groups.items]]
+name = "General"
+price = "10 €"
+note = "30 días."
+
+# fuente: https://www.crtm.es/billetes-y-tarifas/buscador/abono-joven-discapacidad-65/
+[[groups.items]]
+name = "Discapacidad ≥65%"
+price = "8 €"
+
+# fuente: https://www.crtm.es/billetes-y-tarifas/buscador/abono-joven-familia-numerosa-general/
+[[groups.items]]
+name = "Familia numerosa general"
+price = "8 €"
+
+# fuente: https://www.crtm.es/billetes-y-tarifas/buscador/abono-joven-familia-numerosa-general-plus-discapacidad-65/
+[[groups.items]]
+name = "Familia numerosa general + discapacidad ≥65%"
+price = "6 €"
+
+# fuente: https://www.crtm.es/billetes-y-tarifas/buscador/abono-joven-familia-numerosa-especial/
+[[groups.items]]
+name = "Familia numerosa especial"
+price = "5 €"
+
+# fuente: https://www.crtm.es/billetes-y-tarifas/buscador/abono-joven-familia-numerosa-especial-plus-discapacidad-65/
+[[groups.items]]
+name = "Familia numerosa especial + discapacidad ≥65%"
+price = "3 €"
+
+[[groups]]
+name = "Abono +65 e infantil"
+
+# fuente: https://www.crtm.es/billetes-y-tarifas/buscador/abono-plus65/
+[[groups.items]]
+name = "Abono +65"
+price = "Gratis"
+note = "Validez 365 días."
+
+# fuente: https://www.crtm.es/billetes-y-tarifas/buscador/abono-infantil/
+[[groups.items]]
+name = "Abono infantil"
+price = "Gratis"
+note = "Válido hasta los 7 años."
+
+# fuente: https://www.crtm.es/billetes-y-tarifas/buscador/abono-7-14/
+[[groups.items]]
+name = "Abono 7-14"
+price = "Gratis"
+note = "30 días."
+
+[[groups]]
+name = "Tarjeta turística"
+
+# fuente: https://www.crtm.es/billetes-y-tarifas/buscador/billete-turistico/
+[[groups.items]]
+name = "Billete turístico"
+price = "Desde 5 €"
+note = "Validez de 1, 2, 3, 4, 5 o 7 días."

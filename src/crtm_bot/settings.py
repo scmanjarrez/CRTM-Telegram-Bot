@@ -12,6 +12,7 @@ from pydantic import (
     ConfigDict,
     Field,
     FilePath,
+    HttpUrl,
     field_validator,
     model_validator,
 )
@@ -61,13 +62,16 @@ class BotConfig(BaseModel):
         log_level: Logging verbosity, normalized to upper case.
         use_webhooks: Whether updates are received through webhooks.
         webhook_url: Public URL registered as the Telegram webhook.
-        webhook_listen: Local address the webhook server binds to.
-        webhook_port: Local port the webhook server listens on.
+        webhook_listen: Local address the HTTP server (webhook, API and web
+            app) binds to.
+        webhook_port: Local port the HTTP server (webhook, API and web app)
+            listens on.
         webhook_url_path: URL path served by the webhook server.
         webhook_secret_token: Optional secret token checked on webhooks.
         timezone: IANA timezone name used for scheduled jobs.
         daily_update_hour: Hour of the day (0-23) for the daily update.
         daily_update_day: Weekday (0-6) for the daily update.
+        catalog_ttl_days: Days before the transport catalog is refreshed.
     """
 
     model_config: ClassVar[ConfigDict] = _SECTION_CONFIG
@@ -83,13 +87,18 @@ class BotConfig(BaseModel):
     )
     webhook_listen: str = Field(
         default="127.0.0.1",
-        description="Local address the webhook server binds to.",
+        description=(
+            "Local address the HTTP server (webhook, API and web app)"
+            " binds to."
+        ),
     )
     webhook_port: int = Field(
         default=8080,
         ge=1,
         le=65535,
-        description="Local port the webhook server listens on.",
+        description=(
+            "Local port the HTTP server (webhook, API and web app) listens on."
+        ),
     )
     webhook_url_path: str = Field(
         default="",
@@ -118,6 +127,11 @@ class BotConfig(BaseModel):
             " JobQueue.run_daily 'days' semantics: 0 is Sunday and"
             " 6 is Saturday."
         ),
+    )
+    catalog_ttl_days: int = Field(
+        default=7,
+        ge=1,
+        description="Days before the transport catalog is refreshed.",
     )
 
     @field_validator("timezone")
@@ -269,6 +283,7 @@ class PathsConfig(BaseModel):
         interurbanos_json: Cached interurban stops data file.
         suggestions_file: File storing user suggestions.
         reports_file: File storing user reports.
+        plans_index_file: JSON index of downloaded plans and their state.
     """
 
     model_config: ClassVar[ConfigDict] = _SECTION_CONFIG
@@ -378,12 +393,141 @@ class PathsConfig(BaseModel):
         """
         return self.data_dir / "reports.txt"
 
+    @property
+    def plans_index_file(self) -> Path:
+        """Return the JSON index of downloaded plans.
+
+        Returns:
+            The path to 'plans.json' inside 'data_dir'.
+        """
+        return self.data_dir / "plans.json"
+
+    @property
+    def plans_cache_dir(self) -> Path:
+        """Return the directory holding cached plan files.
+
+        Returns:
+            The path to the 'plans' directory inside 'data_dir'.
+        """
+        return self.data_dir / "plans"
+
+
+class PlanEntry(BaseModel):
+    """A transport plan downloaded by the bot.
+
+    Attributes:
+        name: Human-readable plan name shown to users.
+        url: Remote address the plan is downloaded from.
+        user_agent: Optional User-Agent header sent with the download.
+        kind: Optional file type; inferred from the URL when missing.
+    """
+
+    model_config: ClassVar[ConfigDict] = _SECTION_CONFIG
+
+    name: str = Field(description="Human-readable plan name shown to users.")
+    url: HttpUrl = Field(
+        description="Remote address the plan is downloaded from.",
+    )
+    user_agent: str | None = Field(
+        default=None,
+        description="Optional User-Agent header sent with the download.",
+    )
+    kind: Literal["pdf", "image"] | None = Field(
+        default=None,
+        description=(
+            "File type; if missing it is inferred from the URL "
+            "(.pdf is pdf, anything else is image)."
+        ),
+    )
+
+
+class PlansConfig(BaseModel):
+    """Plans download settings.
+
+    Attributes:
+        ttl_days: Days before a plan is downloaded again.
+        plans: Plans the bot downloads and caches.
+    """
+
+    model_config: ClassVar[ConfigDict] = _SECTION_CONFIG
+
+    ttl_days: int = Field(
+        default=30,
+        ge=1,
+        description="Days before a plan is downloaded again.",
+    )
+    plans: list[PlanEntry] = Field(
+        default_factory=list[PlanEntry],
+        description="Plans the bot downloads and caches.",
+    )
+
+
+class WebAppConfig(BaseModel):
+    """Telegram Mini App settings.
+
+    Attributes:
+        url: Public HTTPS URL of the Mini App, ending in '/app/'. None
+            disables the chat menu button.
+        static_dir: Directory holding the compiled web app.
+        init_data_max_age: Max age in seconds of Telegram initData.
+        arrivals_ttl_seconds: Seconds a stop's arrivals are cached.
+    """
+
+    model_config: ClassVar[ConfigDict] = _SECTION_CONFIG
+
+    url: str | None = Field(
+        default=None,
+        description=(
+            "Public HTTPS URL of the Mini App, ending in '/app/'. Unset"
+            " disables the chat menu button."
+        ),
+    )
+    static_dir: Path = Field(
+        default=Path("webapp/dist"),
+        description="Directory holding the compiled web app.",
+    )
+    init_data_max_age: int = Field(
+        default=86400,
+        ge=1,
+        description="Max age in seconds of Telegram initData (auth_date).",
+    )
+    arrivals_ttl_seconds: int = Field(
+        default=20,
+        ge=0,
+        description="Seconds a stop's arrivals are cached.",
+    )
+
+    @field_validator("url")
+    @classmethod
+    def _check_url(cls, value: str | None) -> str | None:
+        """Ensure the Mini App URL is HTTPS and ends with a slash.
+
+        Args:
+            value: The URL read from the configuration, or None.
+
+        Returns:
+            The unchanged URL when it is valid, or None when unset.
+
+        Raises:
+            ValueError: If the URL does not start with 'https://' or does
+                not end with '/'.
+        """
+        if value is None:
+            return value
+        if not value.startswith("https://"):
+            msg = "webapp-settings.url must start with 'https://'"
+            raise ValueError(msg)
+        if not value.endswith("/"):
+            msg = "webapp-settings.url must end with '/'"
+            raise ValueError(msg)
+        return value
+
 
 class AppConfig(BaseModel):
     """Complete application configuration.
 
-    Sections are read from kebab-case TOML tables. The 'paths' section
-    is optional and falls back to the PathsConfig defaults.
+    Sections are read from kebab-case TOML tables. The 'paths', 'plans'
+    and 'webapp' sections are optional and fall back to their defaults.
 
     Attributes:
         bot: Bot settings, read from the 'bot-settings' TOML section.
@@ -391,6 +535,10 @@ class AppConfig(BaseModel):
         api: CRTM API settings, read from 'api-settings'.
         paths: Data file locations, read from the optional
             'paths-settings' section.
+        plans: Plan download settings, read from the optional
+            'plans-settings' section.
+        webapp: Mini App settings, read from the optional
+            'webapp-settings' section.
     """
 
     model_config: ClassVar[ConfigDict] = _SECTION_CONFIG
@@ -411,6 +559,16 @@ class AppConfig(BaseModel):
         alias="paths-settings",
         default_factory=PathsConfig,
         description="Data file locations, read from 'paths-settings'.",
+    )
+    plans: PlansConfig = Field(
+        alias="plans-settings",
+        default_factory=PlansConfig,
+        description="Plan download settings, read from 'plans-settings'.",
+    )
+    webapp: WebAppConfig = Field(
+        alias="webapp-settings",
+        default_factory=WebAppConfig,
+        description="Mini App settings, read from 'webapp-settings'.",
     )
 
 

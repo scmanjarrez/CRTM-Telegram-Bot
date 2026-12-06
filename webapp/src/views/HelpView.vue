@@ -1,0 +1,111 @@
+<script setup lang="ts">
+import { AtSign, Info, ShieldCheck } from "@lucide/vue";
+import { useRouter } from "vue-router";
+import PageHeader from "@/components/ui/PageHeader.vue";
+import UiCard from "@/components/ui/UiCard.vue";
+import ListGroup from "@/components/ui/ListGroup.vue";
+import ListRow from "@/components/ui/ListRow.vue";
+
+interface HelpCommand {
+  command: string;
+  description: string;
+}
+
+const router = useRouter();
+
+function goBack(): void {
+  if (typeof window.history.state?.back === "string") {
+    router.back();
+  } else {
+    router.push("/");
+  }
+}
+
+const COMMANDS: readonly HelpCommand[] = [
+  { command: "/tiempo", description: "Información sobre el tiempo" },
+  { command: "/bici", description: "Estadísticas de la estación de bicimad" },
+  { command: "/metro", description: "Tiempos de la estación de metro" },
+  { command: "/cercanias", description: "Tiempos de la estación de cercanías" },
+  { command: "/emt", description: "Tiempos de la parada de autobuses" },
+  { command: "/interurbano", description: "Tiempos de la parada de interurbano" },
+  { command: "/cerca", description: "Paradas cercanas a tu ubicación" },
+  { command: "/linea", description: "Paradas de una línea de autobús" },
+  { command: "/planos", description: "Planos de transporte" },
+  { command: "/tarifas", description: "Billetes y abonos" },
+  { command: "/favoritos", description: "Lista de favoritos" },
+  { command: "/renombrar", description: "Renombrar un favorito" },
+  { command: "/start", description: "Inicia el bot (obligatorio la primera vez)" },
+  { command: "/ayuda", description: "Lista de comandos" },
+  { command: "/sugerir", description: "Enviar una sugerencia" },
+  { command: "/informar", description: "Informar sobre un problema" },
+  { command: "/donar", description: "Hacer un donativo (ko-fi)" },
+  { command: "/borrar", description: "Elimina toda la información sobre ti" },
+];
+</script>
+
+<template>
+  <article class="flex flex-col">
+    <PageHeader mode="nav" back title="Ayuda" @back="goBack" />
+
+    <div
+      class="mx-auto grid w-full max-w-6xl gap-4 p-4 md:grid-cols-2 md:gap-6 md:p-6 lg:p-8"
+    >
+      <UiCard as="section" class="flex flex-col gap-3 md:col-span-2">
+        <header class="flex items-center gap-2">
+          <Info :size="20" class="shrink-0 text-brand" aria-hidden="true" />
+          <h2 class="text-headline text-text">Qué puedes hacer</h2>
+        </header>
+        <p class="text-sm text-text">
+          Consulta tiempos de llegada de metro, cercanías, bicimad, autobuses EMT
+          e interurbano, busca paradas cercanas, revisa planos y tarifas, y guarda
+          tus favoritos.
+        </p>
+        <p class="text-sm text-text">
+          Solo necesitas dar una parte del nombre y te sugeriré coincidencias.
+        </p>
+        <p class="text-sm text-hint">
+          Para abrir la app, usa el botón de menú del chat con el bot.
+        </p>
+      </UiCard>
+
+      <ListGroup header="Comandos">
+        <ListRow
+          v-for="item in COMMANDS"
+          :key="item.command"
+          :title="item.command"
+          :subtitle="item.description"
+        >
+          <template #title>
+            <code class="truncate font-mono text-sm text-brand">{{ item.command }}</code>
+          </template>
+        </ListRow>
+      </ListGroup>
+
+      <div class="flex flex-col gap-4">
+        <UiCard as="section" class="flex flex-col gap-3">
+          <header class="flex items-center gap-2">
+            <AtSign :size="20" class="shrink-0 text-brand" aria-hidden="true" />
+            <h2 class="text-headline text-text">Modo inline</h2>
+          </header>
+          <p class="text-sm text-hint">
+            También puedes usarme en modo inline: escribe
+            <code class="font-mono text-brand">@crtmadrid_bot</code> seguido de
+            bici, metro, cercanias, emt o interurbano, y un texto (nombre o número
+            de parada en bici, emt e interurbano).
+          </p>
+        </UiCard>
+
+        <UiCard as="section" class="flex flex-col gap-3">
+          <header class="flex items-center gap-2">
+            <ShieldCheck :size="20" class="shrink-0 text-brand" aria-hidden="true" />
+            <h2 class="text-headline text-text">Privacidad</h2>
+          </header>
+          <p class="text-sm text-text">
+            La ubicación solo se usa para buscar paradas cercanas. No se guarda ni se
+            registra.
+          </p>
+        </UiCard>
+      </div>
+    </div>
+  </article>
+</template>

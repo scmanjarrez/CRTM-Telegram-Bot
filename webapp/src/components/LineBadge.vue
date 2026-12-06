@@ -1,0 +1,33 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import type { Transport } from '@/api/types'
+import { lineColor } from '@/lib/lineColors'
+
+const props = withDefaults(
+  defineProps<{
+    transport: Transport
+    line: string
+    size?: 'sm' | 'md' | 'lg'
+  }>(),
+  { size: 'md' },
+)
+
+const color = computed(() => lineColor(props.transport, props.line))
+
+const sizeClass = computed(() => {
+  if (props.size === 'lg') return 'h-9 min-w-9 text-[18px]'
+  if (props.size === 'sm') return 'h-6 min-w-6 text-[13px]'
+  return 'h-7 min-w-7 text-[15px]'
+})
+</script>
+
+<template>
+  <span
+    class="inline-flex items-center justify-center rounded-[8px] px-1.5 font-semibold tabular-nums"
+    :class="sizeClass"
+    :style="{ backgroundColor: color.bg, color: color.fg }"
+    :aria-label="`Línea ${line}`"
+  >
+    {{ line }}
+  </span>
+</template>

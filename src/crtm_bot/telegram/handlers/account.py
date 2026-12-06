@@ -5,6 +5,7 @@ from telegram import Update
 from crtm_bot.telegram import identity, replies
 from crtm_bot.telegram.context import CustomContext
 from crtm_bot.telegram.handlers import guards
+from crtm_bot.telegram.markup.common import open_app_kb
 from crtm_bot.telegram.messages import HELP, PRIVACY
 
 
@@ -20,11 +21,17 @@ async def start(update: Update, context: CustomContext) -> None:
         return
 
     db = context.bot_data["db"]
+    cfg = context.bot_data["config"]
     text = HELP
     if not await db.user_exists(user_id):
         await db.add_user(user_id)
         text = f"Estupendo, ya podemos continuar.\n\n{HELP}"
-    await replies.send(update, db, text)
+    await replies.send(
+        update,
+        db,
+        text,
+        reply_markup=open_app_kb(cfg.webapp.url),
+    )
 
 
 @guards.started_only

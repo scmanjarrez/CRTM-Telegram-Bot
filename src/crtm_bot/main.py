@@ -1,20 +1,44 @@
 """Configure logging and run the CRTM Telegram bot."""
 
+import argparse
+import asyncio
 import logging
 
 from crtm_bot import paths, settings
-from crtm_bot.telegram import application
+from crtm_bot.server import runner
 
 logger = logging.getLogger(__name__)
 
 
 def main() -> None:
-    """Configure logging and start the bot.
+    """Parse the command line, configure logging and serve HTTP.
 
-    Loads the configuration, builds the Telegram application and runs it
-    either as a webhook server or by polling, depending on the
-    'use_webhooks' setting.
+    Loads the configuration and serves HTTP until stopped. The server
+    hosts the webhook, the JSON API and the web app, and the Telegram
+    updates are received by polling or by webhook, depending on the
+    'use_webhooks' setting. The '--force-download' flag ignores the
+    cache expiry and downloads the catalogs and plans again. The '--dev'
+    flag runs only the HTTP server, without connecting to Telegram.
     """
+    parser = argparse.ArgumentParser(
+        prog="crtm-bot",
+        description="Run the CRTM Telegram bot.",
+    )
+    parser.add_argument(
+        "--force-download",
+        action="store_true",
+        help=("ignore cache expiry and download the catalogs and plans again"),
+    )
+    parser.add_argument(
+        "--dev",
+        action="store_true",
+        help=(
+            "run only the HTTP server (API and web app), "
+            "without connecting to Telegram"
+        ),
+    )
+    args = parser.parse_args()
+
     logging.basicConfig(
         format=("%(asctime)s - %(name)s - %(levelname)s - %(message)s"),
         level=logging.INFO,
@@ -31,15 +55,13 @@ def main() -> None:
     cfg = settings.load_config()
     logging.getLogger().setLevel(cfg.bot.log_level)
 
-    app = application.build_application(cfg)
-
-    if cfg.bot.use_webhooks:
-        app.run_webhook(
-            listen=cfg.bot.webhook_listen,
-            port=cfg.bot.webhook_port,
-            url_path=cfg.bot.webhook_url_path,
-            webhook_url=cfg.bot.webhook_url,
-            secret_token=cfg.bot.webhook_secret_token,
+    try:
+        asyncio.run(
+            runner.serve(
+                cfg,
+                force_download=args.force_download,
+                dev=args.dev,
+            ),
         )
-    else:
-        app.run_polling()
+    except KeyboardInterrupt:
+        logger.info("Stopped.")

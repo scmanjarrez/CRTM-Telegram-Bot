@@ -1,0 +1,271 @@
+@import "tailwindcss";
+
+/*
+ * Sistema de diseño v3 «Calma» (ver .workflow/008-ui-refresh/PLAN.md §3).
+ * Variables crudas por tema; los tokens de Tailwind las referencian.
+ * El tema oscuro se activa con [data-theme="dark"] en <html> (lo fija telegram.ts),
+ * o con prefers-color-scheme si no hay atributo.
+ * Solo hex/rgb: sin color-mix(), oklch() ni :has() (WebView de Telegram).
+ */
+:root {
+  --c-bg: #f2f2f7;
+  --c-surface: #ffffff;
+  --c-surface-2: #e9e9ee;
+  --c-surface-3: #dedee3;
+  --c-panel: #eaf1fc;
+  --c-separator: #c6c6c8;
+  --c-text: #1c1c1e;
+  --c-hint: #6c6c70;
+  --c-brand: #2f64c4;
+  --c-brand-pastel: #b9d3fa;
+  --c-on-brand-pastel: #123063;
+  --c-brand-soft: #e1ecfd;
+  --c-success: #1f7a35;
+  --c-warning: #c93400;
+  --c-danger: #d70015;
+  --c-material: rgb(255 255 255 / 0.82);
+  --c-shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 16px rgb(0 0 0 / 0.04);
+
+  --t-metro: #00539f;
+  --t-metro-soft: #d9e5f1;
+  --t-cercanias: #00a651;
+  --t-cercanias-soft: #d9f2e5;
+  --t-emt: #d81e1e;
+  --t-emt-soft: #f9dddd;
+  --t-interurbanos: #00843d;
+  --t-interurbanos-soft: #d9ede2;
+  --t-bicimad: #dc4f0a;
+  --t-bicimad-soft: #fae5da;
+
+  --nav-h: calc(60px + 12px + env(safe-area-inset-bottom));
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --c-bg: #000000;
+    --c-surface: #1c1c1e;
+    --c-surface-2: #2c2c2e;
+    --c-surface-3: #3a3a3c;
+    --c-panel: #141c2b;
+    --c-separator: #38383a;
+    --c-text: #f2f2f7;
+    --c-hint: #98989f;
+    --c-brand: #9bbdf7;
+    --c-brand-pastel: #9bbdf7;
+    --c-on-brand-pastel: #0a1830;
+    --c-brand-soft: #1b2940;
+    --c-success: #30d158;
+    --c-warning: #ff9f0a;
+    --c-danger: #ff453a;
+    --c-material: rgb(28 28 30 / 0.82);
+    --c-shadow-card: none;
+
+    --t-metro: #4a9be8;
+    --t-emt: #f0524f;
+    --t-interurbanos: #2fb868;
+    --t-bicimad: #fb923c;
+
+    --t-metro-soft: #16283a;
+    --t-cercanias-soft: #163a29;
+    --t-emt-soft: #451c1e;
+    --t-interurbanos-soft: #163325;
+    --t-bicimad-soft: #4d3625;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --c-bg: #000000;
+  --c-surface: #1c1c1e;
+  --c-surface-2: #2c2c2e;
+  --c-surface-3: #3a3a3c;
+  --c-panel: #141c2b;
+  --c-separator: #38383a;
+  --c-text: #f2f2f7;
+  --c-hint: #98989f;
+  --c-brand: #9bbdf7;
+  --c-brand-pastel: #9bbdf7;
+  --c-on-brand-pastel: #0a1830;
+  --c-brand-soft: #1b2940;
+  --c-success: #30d158;
+  --c-warning: #ff9f0a;
+  --c-danger: #ff453a;
+  --c-material: rgb(28 28 30 / 0.82);
+  --c-shadow-card: none;
+
+  --t-metro: #4a9be8;
+  --t-emt: #f0524f;
+  --t-interurbanos: #2fb868;
+  --t-bicimad: #fb923c;
+
+  --t-metro-soft: #16283a;
+  --t-cercanias-soft: #163a29;
+  --t-emt-soft: #451c1e;
+  --t-interurbanos-soft: #163325;
+  --t-bicimad-soft: #4d3625;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--c-bg);
+  --color-surface: var(--c-surface);
+  --color-surface-2: var(--c-surface-2);
+  --color-surface-3: var(--c-surface-3);
+  --color-panel: var(--c-panel);
+  --color-separator: var(--c-separator);
+  --color-text: var(--c-text);
+  --color-hint: var(--c-hint);
+  --color-brand: var(--c-brand);
+  --color-brand-pastel: var(--c-brand-pastel);
+  --color-on-brand-pastel: var(--c-on-brand-pastel);
+  --color-brand-soft: var(--c-brand-soft);
+  --color-success: var(--c-success);
+  --color-warning: var(--c-warning);
+  --color-danger: var(--c-danger);
+  --color-material: var(--c-material);
+
+  --color-t-metro: var(--t-metro);
+  --color-t-metro-soft: var(--t-metro-soft);
+  --color-t-cercanias: var(--t-cercanias);
+  --color-t-cercanias-soft: var(--t-cercanias-soft);
+  --color-t-emt: var(--t-emt);
+  --color-t-emt-soft: var(--t-emt-soft);
+  --color-t-interurbanos: var(--t-interurbanos);
+  --color-t-interurbanos-soft: var(--t-interurbanos-soft);
+  --color-t-bicimad: var(--t-bicimad);
+  --color-t-bicimad-soft: var(--t-bicimad-soft);
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", system-ui, sans-serif;
+
+  --radius-panel: 28px;
+  --radius-card: 20px;
+  --radius-control: 14px;
+
+  --shadow-card: var(--c-shadow-card);
+  --shadow-float: 0 8px 30px rgb(0 0 0 / 0.18);
+
+  --animate-pulse-soft: pulse-soft 1.8s ease-in-out infinite;
+  --animate-shimmer: shimmer 1.4s linear infinite;
+}
+
+@utility text-large-title {
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: 700;
+}
+
+@utility text-title {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+}
+
+@utility text-headline {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+@utility text-footnote {
+  font-size: 13px;
+  line-height: 18px;
+}
+
+@utility text-caption {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+html,
+body {
+  background-color: var(--c-bg);
+  color: var(--c-text);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--c-separator) transparent;
+  }
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Transición de página estilo push iOS (PLAN §4.3). */
+.page-enter-active,
+.page-leave-active {
+  transition:
+    opacity 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.page-enter-from,
+.page-leave-to {
+  opacity: 0;
+  transform: translateX(16px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .page-enter-from,
+  .page-leave-to {
+    transform: none;
+  }
+}
+
+.safe-top {
+  padding-top: max(
+    env(safe-area-inset-top),
+    var(--tg-viewport-safe-area-inset-top, 0px),
+    var(--tg-viewport-content-safe-area-inset-top, 0px)
+  );
+}
+
+.safe-bottom {
+  padding-bottom: max(
+    env(safe-area-inset-bottom),
+    var(--tg-viewport-safe-area-inset-bottom, 0px),
+    var(--tg-viewport-content-safe-area-inset-bottom, 0px)
+  );
+}

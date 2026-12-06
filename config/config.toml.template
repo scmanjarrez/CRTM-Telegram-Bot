@@ -9,9 +9,9 @@ log-level = "INFO"
 use-webhooks = true
 # Public URL registered as the Telegram webhook.
 webhook-url = "https://example.com/webhook"
-# Local address the webhook server listens on.
+# Local address the HTTP server (webhook, API and web app) listens on.
 webhook-listen = "127.0.0.1"
-# Local port the webhook server listens on (1-65535).
+# Local port the HTTP server (webhook, API and web app) listens on (1-65535).
 webhook-port = 8080
 # HTTP path served by the webhook server ("" for the root).
 webhook-url-path = ""
@@ -24,6 +24,8 @@ daily-update-hour = 5
 # Weekday (0-6) for the daily update, using the 'days' parameter of PTB
 # JobQueue.run_daily: 0 = Sunday, 1 = Monday, ..., 6 = Saturday.
 daily-update-day = 0
+# Days before the transport catalog is refreshed (1 or more).
+catalog-ttl-days = 7
 
 # Telegram settings.
 [telegram-settings]
@@ -64,3 +66,85 @@ mbc-request-delay-max = 1.5
 data-dir = "data"
 # Optional override; defaults to <data-dir>/crtm.db.
 # database = "data/crtm.db"
+
+# Telegram Mini App settings (optional section).
+[webapp-settings]
+# Public HTTPS URL of the Mini App (must end with "/app/"). Leave unset to disable the chat menu button.
+# url = "https://example.com/app/"
+# Directory with the compiled web app.
+# static-dir = "webapp/dist"
+# Max age in seconds of Telegram initData (auth_date).
+# init-data-max-age = 86400
+# Seconds a stop's arrivals are cached.
+# arrivals-ttl-seconds = 20
+
+# Plans downloaded by the bot and cached by Telegram file_id (optional).
+[plans-settings]
+# Days before a plan is downloaded again.
+ttl-days = 30
+# 'kind' is optional: "pdf" or "image". If missing, it is inferred from the
+# URL (.pdf is pdf, anything else is image).
+
+[[plans-settings.plans]]
+name = "Metro · esquemático (MBC)"
+url = "https://backend-madrid-mbc-785877999417.europe-west1.run.app/maps/metro"
+kind = "image"
+
+[[plans-settings.plans]]
+name = "Metro · geográfico (MBC)"
+url = "https://backend-madrid-mbc-785877999417.europe-west1.run.app/maps/geographical"
+kind = "image"
+
+[[plans-settings.plans]]
+name = "Metro · turístico (MBC)"
+url = "https://backend-madrid-mbc-785877999417.europe-west1.run.app/maps/turistic"
+kind = "image"
+
+[[plans-settings.plans]]
+name = "Metro de Oeste (MBC)"
+url = "https://backend-madrid-mbc-785877999417.europe-west1.run.app/maps/metrooeste"
+kind = "image"
+
+[[plans-settings.plans]]
+name = "Metro de Sur (MBC)"
+url = "https://backend-madrid-mbc-785877999417.europe-west1.run.app/maps/metrosur"
+kind = "image"
+
+[[plans-settings.plans]]
+name = "Cercanías (MBC)"
+url = "https://backend-madrid-mbc-785877999417.europe-west1.run.app/maps/cercanias"
+kind = "image"
+
+[[plans-settings.plans]]
+name = "Red integrada (Metro, ML y Cercanías) · CRTM"
+url = "https://www.crtm.es/media/dule5x5k/serie_0c_esqredintegrada.pdf"
+
+[[plans-settings.plans]]
+name = "Metro, esquemático"
+url = "https://www.metromadrid.es/sites/default/files/planoesquematico.pdf"
+user-agent = "curl/8.5.0"
+
+[[plans-settings.plans]]
+name = "Metro, turístico"
+url = "https://www.metromadrid.es/sites/default/files/web/planos/Planoturistico.pdf"
+user-agent = "curl/8.5.0"
+
+[[plans-settings.plans]]
+name = "Metro, accesible 2026"
+url = "https://www.planometromadrid.org/mapas-metro/plano-metro-madrid-accesible-2026.png"
+
+[[plans-settings.plans]]
+name = "Cercanías Renfe"
+url = "https://www.redtransporte.com/img/transporte/madrid/cercanias-renfe/plano-cercanias-renfe.pdf"
+
+[[plans-settings.plans]]
+name = "EMT nocturno (búhos)"
+url = "https://www.redtransporte.com/img/transporte/madrid/autobuses-emt/plano-nocturno-autobuses-emt-madrid.pdf"
+
+[[plans-settings.plans]]
+name = "EMT turístico"
+url = "https://www.redtransporte.com/img/transporte/madrid/autobuses-emt/plano-turistico-autobuses-emt-madrid.pdf"
+
+[[plans-settings.plans]]
+name = "Tranvía de Parla"
+url = "https://www.redtransporte.com/img/transporte/madrid/tranvia-parla/plano-tranvia-parla.pdf"

@@ -12,8 +12,10 @@ dependencies = [
   "ijson>=3.5.0",
   "lxml>=6.2.1",
   "pydantic>=2.13.4",
-  "python-telegram-bot[job-queue,webhooks]>=22.7",
+  "python-telegram-bot[job-queue]>=22.7",
   "sqlalchemy[asyncio]>=2.0.50",
+  "starlette>=1.10.0",
+  "uvicorn>=0.55.0",
 ]
 
 [project.scripts]

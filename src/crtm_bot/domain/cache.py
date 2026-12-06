@@ -6,6 +6,7 @@ Pure domain models. No I/O.
 from collections.abc import Mapping
 from dataclasses import dataclass
 
+from crtm_bot.domain.routes import BusRoute
 from crtm_bot.domain.stations import (
     BiciMadStation,
     BusStation,
@@ -45,11 +46,15 @@ class BusCache:
         station_id_map: Bus stations indexed by numeric id.
         name_map: Bus stations indexed by name.
         route_codes: Displayed line code indexed by API route id.
+        routes: Bus routes indexed by API route id.
+        stop_routes: Sorted line codes serving each stop code.
     """
 
     station_id_map: Mapping[int, BusStation]
     name_map: Mapping[str, BusStation]
     route_codes: Mapping[str, str]
+    routes: Mapping[str, BusRoute]
+    stop_routes: Mapping[int, tuple[str, ...]]
 
 
 @dataclass(frozen=True, slots=True)

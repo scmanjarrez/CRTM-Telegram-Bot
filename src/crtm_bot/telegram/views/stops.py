@@ -3,34 +3,14 @@
 from contextlib import suppress
 
 import telegram.error
-from pydantic import BaseModel, Field
 from telegram import InlineKeyboardMarkup, Message, Update
 
 from crtm_bot.catalog import search
-from crtm_bot.domain.transport import StationRef, Transport
+from crtm_bot.domain.transport import TRANSPORT_LABEL, StationRef, Transport
 from crtm_bot.telegram import arrival_texts, identity, replies
-from crtm_bot.telegram import callback_data as cb
 from crtm_bot.telegram.context import CustomContext, PendingAction
-from crtm_bot.telegram.markup import navigation as nav_kb
 from crtm_bot.telegram.markup import stops as stop_kb
-from crtm_bot.telegram.markup.common import Button
 from crtm_bot.telegram.views import menus
-
-
-class TrainNav(BaseModel, frozen=True):
-    """Browsing state a Metro or Cercanias station was opened from.
-
-    Attributes:
-        line: Line identifier the station was browsed from.
-        initial: Initial letter used to list the station.
-    """
-
-    line: str = Field(
-        description="Line identifier the station was browsed from.",
-    )
-    initial: str = Field(
-        description="Initial letter used to list the station.",
-    )
 
 
 def _resolve(
@@ -61,7 +41,7 @@ async def _not_found(update: Update, context: CustomContext) -> None:
         update,
         context.bot_data["db"],
         "No existe la parada o estación solicitada.",
-        nav_kb.back_menu_kb(),
+        None,
     )
 
 
@@ -86,42 +66,11 @@ async def _drop_favorite_button(update: Update) -> None:
         )
 
 
-def _train_back(transport: Transport, nav: TrainNav) -> list[Button]:
-    """Build the navigation buttons of a Metro or Cercanias station.
-
-    Args:
-        transport: Transport network of the station.
-        nav: Line and initial letter the station was browsed from.
-
-    Returns:
-        Buttons back to the station list, the line, the lines and menu.
-    """
-    return [
-        Button(
-            text="« Estaciones",
-            callback_data=cb.stations(
-                transport, nav.line, nav.initial
-            ).encode(),
-        ),
-        Button(
-            text="« Línea",
-            callback_data=cb.line(transport, nav.line).encode(),
-        ),
-        Button(
-            text="« Líneas",
-            callback_data=cb.train(transport).encode(),
-        ),
-        Button(text="« Menú", callback_data=cb.main().encode()),
-    ]
-
-
 async def show_stop(
     update: Update,
     context: CustomContext,
     transport: Transport,
     station_id: str,
-    *,
-    nav: TrainNav | None = None,
 ) -> None:
     """Show the arrival times of a stop with its action buttons.
 
@@ -130,20 +79,12 @@ async def show_stop(
         context: Telegram context holding the bot data and cache.
         transport: Transport network of the stop.
         station_id: Identifier of the stop or station.
-        nav: Optional browsing state of a Metro or Cercanias station.
-            When given, adds navigation buttons and keeps them on refresh.
     """
     await replies.answer(update)
     ref = _resolve(context, transport, station_id)
     if ref is None:
         await _not_found(update, context)
         return
-
-    back: list[Button] | None = None
-    refresh: cb.CallbackData | None = None
-    if nav is not None:
-        back = _train_back(transport, nav)
-        refresh = cb.time_train(transport, nav.line, nav.initial, station_id)
 
     db = context.bot_data["db"]
     user_id = identity.uid(update)
@@ -156,28 +97,11 @@ async def show_stop(
         db,
         text,
         stop_kb.stop_kb(
-            ref, is_favorite=is_favorite, back=back, refresh=refresh
+            ref,
+            is_favorite=is_favorite,
+            app_url=context.bot_data["config"].webapp.url,
         ),
     )
-
-
-async def show_train_stop(
-    update: Update,
-    context: CustomContext,
-    transport: Transport,
-    station_id: str,
-    nav: TrainNav,
-) -> None:
-    """Show a Metro or Cercanias station with train navigation buttons.
-
-    Args:
-        update: Update that triggered the view.
-        context: Telegram context holding the bot data and cache.
-        transport: Transport network of the station.
-        station_id: Identifier of the station.
-        nav: Line and initial letter the station was browsed from.
-    """
-    await show_stop(update, context, transport, station_id, nav=nav)
 
 
 async def show_favorite(
@@ -205,7 +129,10 @@ async def show_favorite(
         update,
         context.bot_data["db"],
         text,
-        stop_kb.favorite_stop_kb(ref),
+        stop_kb.favorite_stop_kb(
+            ref,
+            app_url=context.bot_data["config"].webapp.url,
+        ),
     )
 
 
@@ -285,5 +212,44 @@ async def rename_favorite_prompt(
         update,
         context.bot_data["db"],
         "Escribe el nuevo nombre para la parada/estación.",
-        nav_kb.back_menu_kb(),
+        None,
+    )
+
+
+async def send_venue(
+    update: Update,
+    context: CustomContext,
+    transport: Transport,
+    station_id: str,
+) -> None:
+    """Send the map location of a stop as a venue message.
+
+    Looks the stop up in the cache and sends its coordinates to the chat
+    of the update. The arrival-times message is left untouched. Replies
+    with an error text when the stop is unknown or the update has no
+    chat.
+
+    Args:
+        update: Update that triggered the action.
+        context: Telegram context holding the bot and cache.
+        transport: Transport network of the stop.
+        station_id: Identifier of the stop or station.
+    """
+    await replies.answer(update)
+    record = search.get_record(
+        context.bot_data["cache"], transport, station_id
+    )
+    chat = update.effective_chat
+    if record is None or chat is None:
+        await replies.answer(
+            update, "No existe la parada o estación solicitada."
+        )
+        return
+
+    _ = await context.bot.send_venue(
+        chat_id=chat.id,
+        latitude=record.lat,
+        longitude=record.lon,
+        title=record.name,
+        address=f"{TRANSPORT_LABEL[transport]} · {station_id}",
     )

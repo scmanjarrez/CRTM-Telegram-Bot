@@ -1,0 +1,134 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useCountdown } from '@/composables/useCountdown'
+
+const props = withDefaults(
+  defineProps<{
+    seconds: number | null
+    fetchedAt: string
+    max?: number
+    bar?: boolean
+    size?: 'sm' | 'md' | 'lg'
+    /** Alias de `default` (el panel negro ya no existe en v3). Se mantiene por compatibilidad. */
+    tone?: 'default' | 'board'
+  }>(),
+  { max: 1800, bar: false, size: 'md', tone: 'default' },
+)
+
+const remaining = useCountdown(
+  () => props.seconds,
+  () => props.fetchedAt,
+)
+
+interface Cell {
+  value: string
+  unit: string
+}
+
+interface Display {
+  word: string | null
+  num: string
+  unit: string
+  cells: Cell[] | null
+}
+
+const display = computed<Display>(() => {
+  const s = remaining.value
+  if (s === null) return { word: '—', num: '', unit: '', cells: null }
+  if (s <= 60) return { word: 'Llegando', num: '', unit: '', cells: null }
+  if (props.size === 'lg') {
+    if (s < 3600) {
+      return {
+        word: null,
+        num: '',
+        unit: '',
+        cells: [
+          { value: String(Math.floor(s / 60)), unit: 'min' },
+          { value: String(s % 60).padStart(2, '0'), unit: 'seg' },
+        ],
+      }
+    }
+    return {
+      word: null,
+      num: '',
+      unit: '',
+      cells: [
+        { value: String(Math.floor(s / 3600)), unit: 'h' },
+        { value: String(Math.floor((s % 3600) / 60)).padStart(2, '0'), unit: 'min' },
+      ],
+    }
+  }
+  if (s < 3600) {
+    return { word: null, num: String(Math.floor(s / 60)), unit: 'min', cells: null }
+  }
+  const hours = Math.floor(s / 3600)
+  const minutes = String(Math.floor((s % 3600) / 60)).padStart(2, '0')
+  return { word: null, num: `${hours}:${minutes}`, unit: 'h', cells: null }
+})
+
+const text = computed<string>(() => {
+  const d = display.value
+  if (d.word) return d.word
+  if (d.cells) return d.cells.map((c) => `${c.value} ${c.unit}`).join(' ')
+  return d.unit ? `${d.num} ${d.unit}` : d.num
+})
+
+const arriving = computed<boolean>(() => remaining.value !== null && remaining.value <= 60)
+const soon = computed<boolean>(() => remaining.value !== null && remaining.value <= 120)
+
+const progress = computed<number>(() => {
+  const s = remaining.value
+  if (s === null || props.max <= 0) return 0
+  return Math.min(1, Math.max(0, 1 - s / props.max))
+})
+
+const textSizeClass = computed<string>(() => {
+  if (props.size === 'lg') return 'text-[28px]'
+  if (props.size === 'sm') return 'text-[15px]'
+  return 'text-[17px]'
+})
+
+const colorClass = computed<string>(() => {
+  if (remaining.value === null) return 'text-hint'
+  if (arriving.value) return 'text-success'
+  if (soon.value) return 'text-warning'
+  return 'text-text'
+})
+
+const fillClass = computed<string>(() => (arriving.value ? 'bg-success' : 'bg-brand-pastel'))
+</script>
+
+<template>
+  <div class="inline-flex max-w-full flex-col gap-1.5" :aria-label="text" aria-live="off">
+    <div v-if="display.cells" class="flex items-start gap-2">
+      <div v-for="(c, i) in display.cells" :key="i" class="flex flex-col items-center">
+        <span
+          class="min-w-[64px] rounded-[16px] bg-surface px-3 py-2 text-center text-[34px] font-semibold leading-none tabular-nums text-text"
+        >
+          {{ c.value }}
+        </span>
+        <span class="mt-1 text-[12px] leading-4 text-hint">{{ c.unit }}</span>
+      </div>
+    </div>
+    <span
+      v-else
+      class="inline-flex items-baseline gap-1 whitespace-nowrap font-semibold tabular-nums leading-none"
+      :class="[textSizeClass, colorClass]"
+    >
+      <span
+        v-if="arriving"
+        class="inline-block size-1.5 self-center rounded-full bg-current animate-pulse-soft"
+        aria-hidden="true"
+      />
+      {{ display.word ?? display.num }}
+      <span v-if="display.unit" class="text-[13px] font-medium opacity-70">{{ display.unit }}</span>
+    </span>
+    <div v-if="bar" class="h-1 w-full overflow-hidden rounded-full bg-surface-3" aria-hidden="true">
+      <div
+        class="h-full rounded-full transition-[width] duration-200 ease-out"
+        :class="fillClass"
+        :style="{ width: `${progress * 100}%` }"
+      />
+    </div>
+  </div>
+</template>
