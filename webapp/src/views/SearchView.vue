@@ -79,6 +79,43 @@ const search = useAsync(
 )
 const routes = useAsync(() => api.routeSearch(term.value), { immediate: false })
 
+// Líneas del transporte filtrado, mostradas en el estado sin consulta.
+interface LinesState {
+  transport: Transport
+  codes: string[]
+}
+
+async function loadFilterLines(): Promise<LinesState | null> {
+  const t = transport.value
+  if (t === null || !hasLines(t)) return null
+  const data = await api.lines(t)
+  // Si el filtro cambió mientras esperábamos, este resultado ya no aplica.
+  if (transport.value !== t) return null
+  return { transport: t, codes: data.lines }
+}
+
+const filterLines = useAsync(loadFilterLines, { immediate: false })
+
+const filterLineCodes = computed<string[] | null>(() => {
+  const d = filterLines.data.value
+  return d !== null && d.transport === transport.value ? d.codes : null
+})
+
+const linesHeader = computed<string | null>(() => {
+  const t = transport.value
+  return term.value.length === 0 && t !== null && hasLines(t)
+    ? `Líneas de ${TRANSPORT_LABEL[t]}`
+    : null
+})
+
+watch(
+  transport,
+  () => {
+    if (transport.value !== null && hasLines(transport.value)) void filterLines.run()
+  },
+  { immediate: true },
+)
+
 const results = computed<StationRefDto[]>(() => search.data.value?.results ?? [])
 const routeList = computed<RouteMatchDto[]>(() =>
   isRouteCode.value ? (routes.data.value?.routes ?? []) : [],
@@ -304,6 +341,28 @@ onBeforeUnmount(clearRecentTimer)
     <div class="flex flex-col gap-6 px-4 md:px-6">
       <!-- Estado sin consulta: ejemplos y búsquedas recientes -->
       <template v-if="term.length === 0">
+        <section v-if="linesHeader !== null" aria-label="Líneas del filtro" class="flex flex-col gap-2">
+          <SkeletonList v-if="filterLines.loading.value && filterLineCodes === null" :rows="2" />
+          <StateViews
+            v-else-if="filterLines.error.value && filterLineCodes === null"
+            :kind="filterLines.notStarted.value ? 'not-started' : 'error'"
+            @retry="filterLines.run"
+          />
+          <ListGroup v-else-if="filterLineCodes !== null && filterLineCodes.length > 0" :header="linesHeader">
+            <ListRow
+              v-for="code in filterLineCodes"
+              :key="code"
+              :title="`Línea ${code}`"
+              :to="`/linea/${transport}/${encodeURIComponent(code)}`"
+              chevron
+            >
+              <template #leading>
+                <LineBadge v-if="transport !== null" :transport="transport" :line="code" size="md" />
+              </template>
+            </ListRow>
+          </ListGroup>
+        </section>
+
         <section aria-labelledby="search-examples-title" class="flex flex-col gap-2">
           <h2 id="search-examples-title" class="px-1 text-footnote text-hint">Prueba con…</h2>
           <ul class="flex flex-wrap gap-2">
