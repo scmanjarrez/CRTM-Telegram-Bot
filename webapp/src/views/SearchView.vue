@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { History, Star, Trash2 } from '@lucide/vue'
 import { api } from '@/api/client'
-import type { RouteMatchDto, StationRefDto, Transport } from '@/api/types'
+import type { ArrivalDto, RouteMatchDto, StationRefDto, Transport } from '@/api/types'
 import { useAsync } from '@/composables/useAsync'
 import { useFavorites } from '@/composables/useFavorites'
 import { useToast } from '@/composables/useToast'
@@ -11,6 +11,7 @@ import LineBadge from '@/components/LineBadge.vue'
 import SearchBox from '@/components/SearchBox.vue'
 import SkeletonList from '@/components/SkeletonList.vue'
 import StateViews from '@/components/StateViews.vue'
+import CountdownTime from '@/components/ui/CountdownTime.vue'
 import ListGroup from '@/components/ui/ListGroup.vue'
 import ListRow from '@/components/ui/ListRow.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
@@ -198,6 +199,11 @@ function fillQuery(value: string): void {
   query.value = value
 }
 
+// Los ejemplos numéricos son líneas: se muestran con etiqueta, pero rellenan solo el número.
+function exampleLabel(value: string): string {
+  return /^\d+$/.test(value) ? `Línea ${value}` : value
+}
+
 const examples = computed<readonly string[]>(() =>
   transport.value === null ? EXAMPLES_ALL : EXAMPLES[transport.value],
 )
@@ -294,6 +300,62 @@ function expandGroup(t: Transport): void {
   expanded.value = new Set([...expanded.value, t])
 }
 
+// Próxima llegada solo del primer resultado visible (una petición por cambio de parada).
+interface FirstArrival {
+  key: string
+  line: string
+  destination: string
+  seconds: number | null
+  fetchedAt: string
+}
+
+function stopKey(stop: StationRefDto): string {
+  return `${stop.transport}:${stop.stationId}`
+}
+
+const firstStop = computed<StationRefDto | null>(() => resultGroups.value[0]?.visible[0] ?? null)
+const firstStopKey = computed<string | null>(() => {
+  const s = firstStop.value
+  return s === null ? null : stopKey(s)
+})
+const firstArrival = ref<FirstArrival | null>(null)
+let firstArrivalSeq = 0
+
+// Mismo orden que HomeView.nextArrivals: por segundos, null al final.
+function soonest(arrivals: ArrivalDto[]): ArrivalDto | undefined {
+  let best: ArrivalDto | undefined
+  for (const arrival of arrivals) {
+    if (best === undefined || (arrival.seconds ?? Number.MAX_SAFE_INTEGER) < (best.seconds ?? Number.MAX_SAFE_INTEGER)) {
+      best = arrival
+    }
+  }
+  return best
+}
+
+watch(firstStopKey, async (key) => {
+  const seq = ++firstArrivalSeq
+  firstArrival.value = null
+  const stop = firstStop.value
+  if (key === null || stop === null) return
+  try {
+    const res = await api.arrivals(stop.transport, stop.stationId)
+    if (seq !== firstArrivalSeq) return
+    // BiciMAD puede no traer llegadas: no se muestra línea.
+    if (!Array.isArray(res.arrivals)) return
+    const next = soonest(res.arrivals)
+    if (next === undefined) return
+    firstArrival.value = {
+      key,
+      line: next.line,
+      destination: next.destination,
+      seconds: next.seconds,
+      fetchedAt: res.fetchedAt,
+    }
+  } catch {
+    // Errores en silencio: la fila sigue sin línea de llegada.
+  }
+})
+
 onMounted(() => {
   void favorites.load()
   updateChipsAtEnd()
@@ -368,7 +430,7 @@ onBeforeUnmount(clearRecentTimer)
           <ul class="flex flex-wrap gap-2">
             <li v-for="example in examples" :key="example">
               <UiChip as="button" @click="fillQuery(example)">
-                {{ example }}
+                {{ exampleLabel(example) }}
               </UiChip>
             </li>
           </ul>
@@ -436,6 +498,9 @@ onBeforeUnmount(clearRecentTimer)
           :kind="search.notStarted.value ? 'not-started' : 'error'"
           @retry="search.run"
         />
+        <p v-else-if="isRouteCode && routeList.length > 0 && results.length === 0" class="px-1 text-sm text-hint">
+          Sin paradas con ese nombre. Abre una línea para ver sus paradas.
+        </p>
         <StateViews v-else-if="results.length === 0 && routeList.length === 0" kind="empty" />
         <template v-else-if="results.length > 0">
           <div v-for="group in resultGroups" :key="group.transport" class="flex flex-col gap-2">
@@ -443,26 +508,40 @@ onBeforeUnmount(clearRecentTimer)
               <li
                 v-for="stop in group.visible"
                 :key="`${stop.transport}-${stop.stationId}`"
-                class="list-row relative flex items-center [&>div]:min-w-0 [&>div]:flex-1"
+                class="list-row relative flex items-start"
               >
-                <ListRow
-                  as="div"
-                  :title="favoriteAlias(stop) ?? stop.name"
-                  :subtitle="stopSubtitle(stop)"
-                  :to="stopPath(stop.transport, stop.stationId)"
-                >
-                  <template #leading>
-                    <span class="flex size-8 shrink-0 items-center justify-center rounded-[8px] bg-brand-soft text-brand">
-                      <component :is="TRANSPORT_ICON[stop.transport]" :size="18" aria-hidden="true" />
-                    </span>
-                  </template>
-                </ListRow>
+                <div class="flex min-w-0 flex-1 flex-col">
+                  <ListRow
+                    as="div"
+                    :title="favoriteAlias(stop) ?? stop.name"
+                    :subtitle="stopSubtitle(stop)"
+                    :to="stopPath(stop.transport, stop.stationId)"
+                  >
+                    <template #leading>
+                      <span class="flex size-8 shrink-0 items-center justify-center rounded-[8px] bg-brand-soft text-brand">
+                        <component :is="TRANSPORT_ICON[stop.transport]" :size="18" aria-hidden="true" />
+                      </span>
+                    </template>
+                  </ListRow>
+                  <div
+                    v-if="firstArrival !== null && firstArrival.key === stopKey(stop)"
+                    class="flex min-w-0 items-center gap-2 pr-2 pb-3 pl-[60px] text-sm text-text"
+                  >
+                    <LineBadge :transport="stop.transport" :line="firstArrival.line" size="sm" />
+                    <span class="min-w-0 flex-1 truncate">{{ firstArrival.destination }}</span>
+                    <CountdownTime
+                      :seconds="firstArrival.seconds"
+                      :fetched-at="firstArrival.fetchedAt"
+                      size="sm"
+                    />
+                  </div>
+                </div>
                 <button
                   type="button"
                   :aria-pressed="isStopFavorite(stop)"
                   :aria-label="isStopFavorite(stop) ? 'Quitar de favoritos' : 'Guardar en favoritos'"
                   :class="[
-                    'mr-1 flex size-11 shrink-0 items-center justify-center rounded-control transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel',
+                    'mt-1.5 mr-1 flex size-11 shrink-0 items-center justify-center rounded-control transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel',
                     isStopFavorite(stop) ? 'text-brand' : 'text-hint',
                   ]"
                   @click="toggleFavorite(stop)"

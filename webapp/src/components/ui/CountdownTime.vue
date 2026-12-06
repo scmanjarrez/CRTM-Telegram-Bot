@@ -42,10 +42,7 @@ const display = computed<Display>(() => {
         word: null,
         num: '',
         unit: '',
-        cells: [
-          { value: String(Math.floor(s / 60)), unit: 'min' },
-          { value: String(s % 60).padStart(2, '0'), unit: 'seg' },
-        ],
+        cells: [{ value: String(Math.floor(s / 60)), unit: 'min' }],
       }
     }
     return {

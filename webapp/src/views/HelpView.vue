@@ -53,7 +53,7 @@ const COMMANDS: readonly HelpCommand[] = [
       <UiCard as="section" class="flex flex-col gap-3 md:col-span-2">
         <header class="flex items-center gap-2">
           <Info :size="20" class="shrink-0 text-brand" aria-hidden="true" />
-          <h2 class="text-headline text-text">Cómo usar la app</h2>
+          <h2 class="text-title text-text">Cómo usar la app</h2>
         </header>
         <ul class="flex flex-col gap-3">
           <li class="flex items-start gap-3">
@@ -78,24 +78,31 @@ const COMMANDS: readonly HelpCommand[] = [
         </p>
       </UiCard>
 
-      <ListGroup header="Comandos del bot (en el chat)">
-        <ListRow
-          v-for="item in COMMANDS"
-          :key="item.command"
-          :title="item.command"
-          :subtitle="item.description"
+      <details>
+        <summary
+          class="flex min-h-11 cursor-pointer items-center px-4 text-footnote font-medium text-hint"
         >
-          <template #title>
-            <code class="truncate font-mono text-sm text-brand">{{ item.command }}</code>
-          </template>
-        </ListRow>
-      </ListGroup>
+          Comandos del bot (en el chat)
+        </summary>
+        <ListGroup>
+          <ListRow
+            v-for="item in COMMANDS"
+            :key="item.command"
+            :title="item.command"
+            :subtitle="item.description"
+          >
+            <template #title>
+              <code class="truncate font-mono text-sm text-brand">{{ item.command }}</code>
+            </template>
+          </ListRow>
+        </ListGroup>
+      </details>
 
       <div class="flex flex-col gap-4">
         <UiCard as="section" class="flex flex-col gap-3">
           <header class="flex items-center gap-2">
             <AtSign :size="20" class="shrink-0 text-brand" aria-hidden="true" />
-            <h2 class="text-headline text-text">Modo inline</h2>
+            <h2 class="text-title text-text">Modo inline</h2>
           </header>
           <p class="text-sm text-hint">
             También puedes usarme en modo inline: escribe
@@ -108,7 +115,7 @@ const COMMANDS: readonly HelpCommand[] = [
         <UiCard as="section" class="flex flex-col gap-3">
           <header class="flex items-center gap-2">
             <ShieldCheck :size="20" class="shrink-0 text-brand" aria-hidden="true" />
-            <h2 class="text-headline text-text">Privacidad</h2>
+            <h2 class="text-title text-text">Privacidad</h2>
           </header>
           <p class="text-sm text-text">
             La ubicación solo se usa para buscar paradas cercanas. No se guarda ni se

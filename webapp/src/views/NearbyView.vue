@@ -255,7 +255,7 @@ function geoMessage(err: unknown): string {
     return 'Sin permiso de ubicación. Puedes buscar igualmente en el mapa.'
   }
   if (err instanceof GeoError && err.code === 'timeout') {
-    return 'Tardamos demasiado en localizarte. Inténtalo de nuevo.'
+    return 'Tardamos demasiado en localizarte. Inténtalo de nuevo o toca el mapa para elegir un punto.'
   }
   return 'No pudimos obtener tu ubicación. Puedes buscar igualmente en el mapa.'
 }
@@ -582,9 +582,13 @@ onBeforeUnmount(() => {
           <StopPeek v-if="peekStop" :key="stopId(peekStop.ref)" :stop="peekStop" />
 
           <div v-if="point === null" class="flex flex-col gap-3 px-1">
+            <p v-if="noticeCanOpenSettings" class="text-center text-sm text-hint">
+              Toca el mapa para elegir un punto
+            </p>
             <UiButton
               block
               size="lg"
+              :variant="noticeCanOpenSettings ? 'secondary' : 'primary'"
               :disabled="geo.state.value === 'asking'"
               :aria-busy="geo.state.value === 'asking' ? 'true' : undefined"
               @click="locate"
@@ -592,9 +596,15 @@ onBeforeUnmount(() => {
               <template #icon>
                 <LocateFixed :size="20" />
               </template>
-              Usar mi ubicación
+              {{ geo.state.value === 'asking' ? 'Localizando…' : 'Usar mi ubicación' }}
             </UiButton>
-            <p class="text-center text-sm text-hint">o toca el mapa para elegir un punto</p>
+            <p v-if="!noticeCanOpenSettings" class="text-center text-sm text-hint">
+              {{
+                geo.state.value === 'asking'
+                  ? 'Si tarda, toca el mapa para elegir un punto'
+                  : 'o toca el mapa para elegir un punto'
+              }}
+            </p>
           </div>
 
           <StateViews

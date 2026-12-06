@@ -20,7 +20,7 @@ import { useFavorites } from '@/composables/useFavorites'
 import { usePolling } from '@/composables/usePolling'
 import { useToast } from '@/composables/useToast'
 import { formatClock } from '@/lib/format'
-import { isTransport, STOP_NOUN, TRANSPORT_LABEL } from '@/lib/transports'
+import { hasLines, isTransport, STOP_NOUN, TRANSPORT_LABEL } from '@/lib/transports'
 import { haptic, openLink } from '@/telegram'
 
 const POLL_INTERVAL_MS = 30_000
@@ -78,6 +78,7 @@ const subtitle = computed(() => `${nounLabel.value} ${stopId.value} · ${transpo
 const linksToSearch = computed(
   () => transport.value === 'emt' || transport.value === 'interurbanos',
 )
+const linksToLine = computed(() => transport.value !== null && hasLines(transport.value))
 
 // Llegadas en una sola lista, ordenadas por tiempo (sin estimación al final).
 const sortedArrivals = computed<ArrivalDto[]>(() =>
@@ -461,7 +462,7 @@ watch(
               </UiButton>
             </div>
 
-            <UiCard padding="none" class="overflow-hidden max-lg:order-2 lg:order-1">
+            <UiCard padding="none" class="overflow-hidden max-lg:order-3 lg:order-1">
               <MiniMap
                 :markers="mapMarkers"
                 :selected-id="mapMarkers[0]?.id"
@@ -475,7 +476,7 @@ watch(
             <section
               v-if="detail.lines.length > 0"
               aria-labelledby="lines-title"
-              class="order-3 flex flex-col gap-2"
+              class="max-lg:order-2 lg:order-3 flex flex-col gap-2"
             >
               <h2 id="lines-title" class="text-headline text-text">Líneas que pasan</h2>
               <div class="flex flex-wrap gap-2">
@@ -486,6 +487,17 @@ watch(
                     :to="{ path: '/buscar', query: { q: line } }"
                     class="inline-flex min-h-11 items-center rounded-md transition duration-200 ease-out active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                     :aria-label="`Buscar línea ${line}`"
+                  >
+                    <LineBadge :transport="transport" :line="line" />
+                  </RouterLink>
+                </template>
+                <template v-else-if="linksToLine">
+                  <RouterLink
+                    v-for="line in detail.lines"
+                    :key="line"
+                    :to="`/linea/${transport}/${encodeURIComponent(line)}`"
+                    class="inline-flex min-h-11 items-center rounded-md transition duration-200 ease-out active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                    :aria-label="`Ver línea ${line}`"
                   >
                     <LineBadge :transport="transport" :line="line" />
                   </RouterLink>

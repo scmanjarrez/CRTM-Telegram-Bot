@@ -28,12 +28,16 @@ function isTimeoutError(err: unknown): boolean {
   return err instanceof Error && err.name === 'TimeoutError'
 }
 
-function fromBrowser(): Promise<GeoCoords> {
+async function fromBrowser(): Promise<GeoCoords> {
+  if (!('geolocation' in navigator)) throw new GeoError('unavailable')
+  try {
+    const status = await navigator.permissions?.query({ name: 'geolocation' })
+    if (status?.state === 'denied') throw new GeoError('denied')
+  } catch (err) {
+    if (err instanceof GeoError) throw err
+    // La consulta de permisos no está soportada: seguimos con getCurrentPosition.
+  }
   return new Promise((resolve, reject) => {
-    if (!('geolocation' in navigator)) {
-      reject(new GeoError('unavailable'))
-      return
-    }
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude })

@@ -4,8 +4,8 @@ import type { MapBBox, NearbyStopDto, Transport } from '@/api/types'
 
 export const MIN_ZOOM: Record<Transport, number> = {
   metro: 11,
-  cercanias: 11,
-  bicimad: 11,
+  cercanias: 12,
+  bicimad: 14,
   emt: 15,
   interurbanos: 15,
 }

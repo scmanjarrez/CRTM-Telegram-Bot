@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, type Component } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch, type Component } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import {
   ChevronRight,
@@ -7,6 +7,7 @@ import {
   MapPin,
   Search,
   Star,
+  Trash2,
 } from "@lucide/vue";
 import { api } from "@/api/client";
 import type { ArrivalDto, FavoriteDto, StationRefDto } from "@/api/types";
@@ -21,6 +22,7 @@ import UiCard from "@/components/ui/UiCard.vue";
 import { useAsync } from "@/composables/useAsync";
 import { useFavorites } from "@/composables/useFavorites";
 import { usePolling } from "@/composables/usePolling";
+import { useToast } from "@/composables/useToast";
 import {
   TRANSPORT_ICON,
   TRANSPORT_LABEL,
@@ -28,6 +30,7 @@ import {
   stopPath,
 } from "@/lib/transports";
 import { weatherIconFor } from "@/lib/weatherIcons";
+import { haptic } from "@/telegram";
 
 const MAX_CONCURRENT = 3;
 const MAX_ARRIVALS = 2;
@@ -44,7 +47,9 @@ const router = useRouter();
 const me = useAsync(() => api.me());
 const weather = useAsync(() => api.weather());
 const favs = useFavorites();
+const toast = useToast();
 const favsReady = ref(false);
+const editing = ref(false);
 const cards = ref<Record<string, CardState>>({});
 
 const greeting = computed(() =>
@@ -214,6 +219,55 @@ async function refreshAll(): Promise<void> {
   await Promise.all([loadFavorites(), weather.run()]);
 }
 
+// Sin favoritos no hay nada que editar: salir del modo edición.
+watch(
+  () => favs.favorites.value.length,
+  (count) => {
+    if (count === 0) editing.value = false;
+  },
+);
+
+function blurOnEnter(event: Event): void {
+  (event.target as HTMLInputElement).blur();
+}
+
+async function renameFromInput(fav: FavoriteDto, event: Event): Promise<void> {
+  const value = (event.target as HTMLInputElement).value;
+  try {
+    await favs.rename(fav.ref, value);
+  } catch {
+    toast.show({ message: "No se pudo renombrar" });
+  }
+}
+
+async function undoRemove(stationRef: StationRefDto, alias: string): Promise<void> {
+  try {
+    await favs.rename(stationRef, alias);
+    haptic("success");
+  } catch {
+    toast.show({ message: "No se pudo deshacer" });
+  }
+}
+
+async function removeFav(fav: FavoriteDto): Promise<void> {
+  const alias = fav.alias;
+  try {
+    const stillFavorite = await favs.toggle(fav.ref);
+    if (stillFavorite) {
+      toast.show({ message: "No se pudo quitar de favoritos" });
+      return;
+    }
+    haptic("light");
+    toast.show({
+      message: "Quitado de favoritos",
+      actionLabel: "Deshacer",
+      onAction: () => void undoRemove(fav.ref, alias),
+    });
+  } catch {
+    toast.show({ message: "No se pudo quitar de favoritos" });
+  }
+}
+
 function goSearch(): void {
   void router.push("/buscar");
 }
@@ -261,9 +315,17 @@ onMounted(() => {
             <h2 id="home-fav-title" class="text-headline text-text">
               Favoritos
             </h2>
-            <p v-if="lastUpdated" class="text-footnote text-hint">
+            <p v-if="lastUpdated && !editing" class="text-footnote text-hint">
               Actualizado {{ updatedLabel(lastUpdated) }}
             </p>
+            <button
+              v-if="favsReady && !favError && favs.favorites.value.length > 0"
+              type="button"
+              class="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center text-footnote font-medium text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel"
+              @click="editing = !editing"
+            >
+              {{ editing ? "Listo" : "Editar" }}
+            </button>
           </div>
 
           <SkeletonList v-if="!favsReady" :rows="2" />
@@ -293,6 +355,40 @@ onMounted(() => {
                 :key="keyOf(fav.ref)"
                 class="flex items-center"
               >
+                <template v-if="editing">
+                  <div class="flex min-h-[72px] min-w-0 flex-1 items-center gap-3 px-4 py-3">
+                    <span
+                      class="flex size-10 shrink-0 items-center justify-center rounded-full"
+                      :style="{ backgroundColor: `var(--t-${fav.ref.transport}-soft)` }"
+                    >
+                      <component
+                        :is="TRANSPORT_ICON[fav.ref.transport]"
+                        class="size-5"
+                        :style="{ color: `var(--t-${fav.ref.transport})` }"
+                        :aria-label="TRANSPORT_LABEL[fav.ref.transport]"
+                        role="img"
+                      />
+                    </span>
+                    <input
+                      type="text"
+                      maxlength="40"
+                      :value="fav.alias"
+                      :aria-label="`Nombre de ${fav.ref.name}`"
+                      class="min-h-11 min-w-0 flex-1 rounded-[10px] bg-surface-2 px-3 text-text outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel"
+                      @change="renameFromInput(fav, $event)"
+                      @keydown.enter="blurOnEnter"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    class="mr-2 flex size-11 shrink-0 items-center justify-center rounded-full text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel"
+                    :aria-label="`Quitar ${fav.alias} de favoritos`"
+                    @click="removeFav(fav)"
+                  >
+                    <Trash2 :size="20" aria-hidden="true" />
+                  </button>
+                </template>
+                <template v-else>
                 <RouterLink
                   :to="stopPath(fav.ref.transport, fav.ref.stationId)"
                   class="flex min-h-[72px] min-w-0 flex-1 items-center gap-3 px-4 py-3 text-text no-underline transition duration-[120ms] active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-pastel motion-reduce:transition-none"
@@ -370,6 +466,7 @@ onMounted(() => {
                 >
                   Reintentar
                 </button>
+                </template>
               </li>
             </ul>
           </UiCard>
@@ -378,16 +475,11 @@ onMounted(() => {
         <section class="flex flex-col gap-2" aria-label="Paradas cerca de ti">
           <RouterLink
             to="/cerca"
-            class="block rounded-card text-text no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel"
+            class="flex min-h-11 items-center gap-3 rounded-card bg-surface-2 px-4 text-text no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel"
           >
-            <UiCard interactive class="flex min-h-14 items-center gap-3">
-              <MapPin :size="24" class="shrink-0 text-brand" aria-hidden="true" />
-              <div class="min-w-0 flex-1">
-                <p class="text-headline text-text">Paradas cerca de ti</p>
-                <p class="text-footnote text-hint">Paradas y llegadas de tu alrededor</p>
-              </div>
-              <ChevronRight :size="16" class="shrink-0 text-hint" aria-hidden="true" />
-            </UiCard>
+            <MapPin :size="24" class="shrink-0 text-brand" aria-hidden="true" />
+            <span class="min-w-0 flex-1 text-headline text-text">Paradas cerca de ti</span>
+            <ChevronRight :size="16" class="shrink-0 text-hint" aria-hidden="true" />
           </RouterLink>
         </section>
 
