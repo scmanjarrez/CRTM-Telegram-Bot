@@ -15,7 +15,6 @@ import PageHeader from '@/components/ui/PageHeader.vue'
 import PullToRefresh from '@/components/ui/PullToRefresh.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiCard from '@/components/ui/UiCard.vue'
-import UiMarquee from '@/components/ui/UiMarquee.vue'
 import { useAsync } from '@/composables/useAsync'
 import { useFavorites } from '@/composables/useFavorites'
 import { usePolling } from '@/composables/usePolling'
@@ -409,9 +408,7 @@ watch(
                         :line="nextArrival.line"
                         size="lg"
                       />
-                      <UiMarquee as="p" class="min-w-0 flex-1 text-title text-text">
-                        {{ nextArrival.destination }}
-                      </UiMarquee>
+                      <p class="min-w-0 flex-1 line-clamp-2 break-words text-title text-text">{{ nextArrival.destination }}</p>
                     </div>
                     <p v-if="platformLabel(nextArrival)" class="text-footnote text-hint">
                       {{ platformLabel(nextArrival) }}

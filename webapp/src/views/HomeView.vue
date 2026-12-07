@@ -17,7 +17,6 @@ import PageHeader from "@/components/ui/PageHeader.vue";
 import PullToRefresh from "@/components/ui/PullToRefresh.vue";
 import CountdownTime from "@/components/ui/CountdownTime.vue";
 import UiCard from "@/components/ui/UiCard.vue";
-import UiMarquee from "@/components/ui/UiMarquee.vue";
 import { useAsync } from "@/composables/useAsync";
 import { useFavorites } from "@/composables/useFavorites";
 import { usePolling } from "@/composables/usePolling";
@@ -402,10 +401,10 @@ onMounted(() => {
                   </span>
 
                   <div class="min-w-0 flex-1">
-                    <UiMarquee as="p" class="text-headline text-text">{{ fav.alias }}</UiMarquee>
-                    <UiMarquee as="p" class="text-footnote text-hint">
+                    <p class="line-clamp-2 break-words text-headline text-text">{{ fav.alias }}</p>
+                    <p class="line-clamp-1 break-words text-footnote text-hint">
                       {{ fav.alias !== fav.ref.name ? fav.ref.name : TRANSPORT_LABEL[fav.ref.transport] }}
-                    </UiMarquee>
+                    </p>
 
                     <template v-if="cardOf(fav)?.status === 'ok'">
                       <p
@@ -425,9 +424,9 @@ onMounted(() => {
                             :line="arrival.line"
                             size="sm"
                           />
-                          <UiMarquee as="p" class="min-w-0 flex-1 text-sm text-text">
+                          <p class="line-clamp-2 break-words min-w-0 flex-1 text-sm text-text">
                             {{ arrival.destination }}
-                          </UiMarquee>
+                          </p>
                           <CountdownTime
                             :seconds="arrival.seconds"
                             :fetched-at="fetchedOf(fav)"

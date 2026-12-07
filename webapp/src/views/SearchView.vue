@@ -17,7 +17,6 @@ import ListRow from '@/components/ui/ListRow.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiChip from '@/components/ui/UiChip.vue'
-import UiMarquee from '@/components/ui/UiMarquee.vue'
 import {
   STOP_NOUN,
   TRANSPORT_ICON,
@@ -610,7 +609,7 @@ onBeforeUnmount(clearRecentTimer)
                     class="flex min-w-0 items-center gap-2 pr-2 pb-3 pl-[60px] text-sm text-text"
                   >
                     <LineBadge :transport="stop.transport" :line="firstArrival.line" size="sm" />
-                    <UiMarquee as="span" class="min-w-0 flex-1">{{ firstArrival.destination }}</UiMarquee>
+                    <span class="min-w-0 flex-1 line-clamp-2 break-words">{{ firstArrival.destination }}</span>
                     <CountdownTime
                       :seconds="firstArrival.seconds"
                       :fetched-at="firstArrival.fetchedAt"

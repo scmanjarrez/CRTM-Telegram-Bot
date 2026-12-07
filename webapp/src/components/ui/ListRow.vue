@@ -2,7 +2,6 @@
 import { useAttrs } from "vue";
 import { RouterLink, type RouteLocationRaw } from "vue-router";
 import { ChevronRight } from "@lucide/vue";
-import UiMarquee from "@/components/ui/UiMarquee.vue";
 
 defineOptions({ inheritAttrs: false });
 
@@ -63,15 +62,9 @@ const contentClass = (): string[] => {
       <slot name="leading" />
       <span class="flex min-w-0 flex-1 flex-col">
         <slot name="title">
-          <UiMarquee as="span" class="text-[16px] text-text">{{ props.title }}</UiMarquee>
+          <span class="line-clamp-2 break-words text-[16px] text-text">{{ props.title }}</span>
         </slot>
-        <UiMarquee
-          v-if="props.subtitle"
-          as="span"
-          class="text-footnote text-hint"
-        >
-          {{ props.subtitle }}
-        </UiMarquee>
+        <span v-if="props.subtitle" class="line-clamp-1 break-words text-footnote text-hint">{{ props.subtitle }}</span>
       </span>
       <slot name="trailing" />
       <ChevronRight

@@ -5,7 +5,6 @@ import { Bike, ChevronRight, Star } from '@lucide/vue'
 import type { ArrivalDto, StationRefDto, Transport } from '@/api/types'
 import LineBadge from '@/components/LineBadge.vue'
 import CountdownTime from '@/components/ui/CountdownTime.vue'
-import UiMarquee from '@/components/ui/UiMarquee.vue'
 import { TRANSPORT_ICON, TRANSPORT_LABEL, stopPath } from '@/lib/transports'
 import { formatDistance } from '@/lib/format'
 
@@ -121,11 +120,16 @@ const rowClass = computed(() =>
         <li
           v-for="(arrival, index) in visibleArrivals"
           :key="index"
-          class="flex items-center gap-3"
+          class="flex flex-wrap items-center gap-x-3 gap-y-0.5"
         >
-          <LineBadge size="sm" :transport="item.transport" :line="arrival.line" />
-          <UiMarquee as="p" class="min-w-0 flex-1 text-sm text-text">{{ arrival.destination }}</UiMarquee>
-          <CountdownTime size="md" :seconds="arrival.seconds" :fetched-at="arrivalsFetchedAt" />
+          <LineBadge class="order-1" size="sm" :transport="item.transport" :line="arrival.line" />
+          <CountdownTime
+            class="order-2 ml-auto"
+            size="md"
+            :seconds="arrival.seconds"
+            :fetched-at="arrivalsFetchedAt"
+          />
+          <p class="order-3 basis-full min-w-0 line-clamp-2 break-words text-sm text-hint">{{ arrival.destination }}</p>
         </li>
       </ul>
     </div>
