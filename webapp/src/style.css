@@ -28,8 +28,8 @@
 
   --t-metro: #00539f;
   --t-metro-soft: #d9e5f1;
-  --t-cercanias: #00a651;
-  --t-cercanias-soft: #d9f2e5;
+  --t-cercanias: #7b3fb3;
+  --t-cercanias-soft: #eadff5;
   --t-emt: #d81e1e;
   --t-emt-soft: #f9dddd;
   --t-interurbanos: #00843d;
@@ -67,7 +67,8 @@
     --t-bicimad: #fb923c;
 
     --t-metro-soft: #16283a;
-    --t-cercanias-soft: #163a29;
+    --t-cercanias: #b48be0;
+    --t-cercanias-soft: #2b1f3d;
     --t-emt-soft: #451c1e;
     --t-interurbanos-soft: #163325;
     --t-bicimad-soft: #4d3625;
@@ -100,7 +101,8 @@
   --t-bicimad: #fb923c;
 
   --t-metro-soft: #16283a;
-  --t-cercanias-soft: #163a29;
+  --t-cercanias: #b48be0;
+  --t-cercanias-soft: #2b1f3d;
   --t-emt-soft: #451c1e;
   --t-interurbanos-soft: #163325;
   --t-bicimad-soft: #4d3625;

@@ -52,17 +52,25 @@ const validFromText = computed(() => {
     timeZone: "UTC",
   });
 });
+
+const allPending = computed(() => {
+  const groups = fares.data.value?.groups ?? [];
+  if (groups.length === 0) return false;
+  return groups.every((group) =>
+    group.items.every((item) => isPendingPrice(item.price)),
+  );
+});
 </script>
 
 <template>
   <section class="flex flex-col gap-4 pb-6 md:gap-6">
     <PageHeader title="Tarifas" mode="nav" back @back="goBack">
-      <div class="mt-2 flex flex-col items-start gap-1">
-        <p v-if="validFromText" class="text-sm text-hint">
+      <div class="mt-2 flex flex-col items-start gap-1 px-4 md:px-6">
+        <p v-if="validFromText && !allPending" class="text-sm text-hint">
           Vigentes desde {{ validFromText }}
         </p>
         <button
-          v-if="fares.data.value"
+          v-if="fares.data.value && !allPending"
           type="button"
           class="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-brand active:opacity-80"
           aria-label="Abrir la fuente oficial de las tarifas"
@@ -88,10 +96,23 @@ const validFromText = computed(() => {
         kind="empty"
       />
 
-      <UiCard
+      <UiCard v-else-if="fares.data.value && allPending" variant="panel" padding="sm">
+        <p class="text-sm text-text">
+          Aún no tenemos los precios actualizados. Consúltalos en la fuente oficial.
+        </p>
+        <button
+          type="button"
+          class="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-brand active:opacity-80"
+          aria-label="Abrir la fuente oficial de las tarifas"
+          @click="openLink(fares.data.value.source)"
+        >
+          <ExternalLink :size="16" aria-hidden="true" />
+          Fuente oficial
+        </button>
+      </UiCard>
+
+      <div
         v-else-if="fares.data.value"
-        variant="panel"
-        padding="sm"
         class="grid grid-cols-1 items-start gap-3 md:grid-cols-2"
       >
         <UiCard
@@ -156,7 +177,7 @@ const validFromText = computed(() => {
             </div>
           </div>
         </UiCard>
-      </UiCard>
+      </div>
     </div>
   </section>
 </template>

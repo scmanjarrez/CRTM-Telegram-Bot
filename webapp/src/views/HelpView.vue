@@ -58,7 +58,7 @@ const COMMANDS: readonly HelpCommand[] = [
         <ul class="flex flex-col gap-3">
           <li class="flex items-start gap-3">
             <Home :size="18" class="mt-0.5 shrink-0 text-brand" aria-hidden="true" />
-            <span class="text-sm text-text">Inicio: tus favoritos con las próximas llegadas, sin tocar nada.</span>
+            <span class="text-sm text-text">Inicio: tus favoritos con sus próximas llegadas (cuando guardes alguno) y accesos a Cerca y a cada transporte.</span>
           </li>
           <li class="flex items-start gap-3">
             <Search :size="18" class="mt-0.5 shrink-0 text-brand" aria-hidden="true" />
@@ -78,7 +78,15 @@ const COMMANDS: readonly HelpCommand[] = [
           </li>
           <li class="flex items-start gap-3">
             <Clock :size="18" class="mt-0.5 shrink-0 text-brand" aria-hidden="true" />
-            <span class="text-sm text-text">Sin estimación: el servicio no ha dado un tiempo para ese tren; vuelve a refrescar.</span>
+            <span class="text-sm text-text">Tiempos: «5 min» es lo que falta; con más de 1 h verás «1 h 23 min», y con más de 2 h la hora de llegada, «a las 00:18». «Llegando» es menos de 1 minuto.</span>
+          </li>
+          <li class="flex items-start gap-3">
+            <MapPin :size="18" class="mt-0.5 shrink-0 text-brand" aria-hidden="true" />
+            <span class="text-sm text-text">«a 37 m» es la distancia en línea recta hasta la parada.</span>
+          </li>
+          <li class="flex items-start gap-3">
+            <Clock :size="18" class="mt-0.5 shrink-0 text-brand" aria-hidden="true" />
+            <span class="text-sm text-text">Sin tiempos ahora: el servicio no ha dado tiempos para esa parada; abre la parada y pulsa Reintentar.</span>
           </li>
         </ul>
         <p class="text-sm text-hint">
@@ -86,7 +94,7 @@ const COMMANDS: readonly HelpCommand[] = [
         </p>
       </UiCard>
 
-      <details>
+      <details class="md:col-span-2">
         <summary
           class="flex min-h-11 cursor-pointer items-center px-4 text-footnote font-medium text-hint"
         >

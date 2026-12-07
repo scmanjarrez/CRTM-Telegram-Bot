@@ -467,14 +467,20 @@ onMounted(() => {
           </UiCard>
         </section>
 
-        <section class="flex flex-col gap-2" aria-label="Paradas cerca de ti">
+        <section
+          :class="['flex flex-col gap-2', emptyFavs ? 'order-first' : '']"
+          aria-label="Paradas cerca de ti"
+        >
           <RouterLink
             to="/cerca"
-            class="flex min-h-11 items-center gap-3 rounded-card bg-surface-2 px-4 text-text no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel"
+            class="flex min-h-16 items-center gap-3 rounded-card bg-brand-pastel px-4 text-on-brand-pastel no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel"
           >
-            <MapPin :size="24" class="shrink-0 text-brand" aria-hidden="true" />
-            <span class="min-w-0 flex-1 text-headline text-text">Paradas cerca de ti</span>
-            <ChevronRight :size="16" class="shrink-0 text-hint" aria-hidden="true" />
+            <MapPin :size="28" class="shrink-0" aria-hidden="true" />
+            <span class="min-w-0 flex-1">
+              <span class="block text-headline">Paradas cerca de ti</span>
+              <span class="block text-sm opacity-80">Próximas llegadas a tu alrededor</span>
+            </span>
+            <ChevronRight :size="16" class="shrink-0" aria-hidden="true" />
           </RouterLink>
         </section>
 

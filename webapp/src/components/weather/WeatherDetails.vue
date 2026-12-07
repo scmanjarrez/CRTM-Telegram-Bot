@@ -54,6 +54,8 @@ const UV_TONE_CLASS: Record<UvTone, string> = {
 
 const DEFAULT_FOOTER_CLASS = "text-caption text-hint";
 
+const PRIMARY_TILE_KEYS = ["wind", "rain", "uv"];
+
 // Teselas cuyo dato principal es null no se pintan.
 const tiles = computed<DetailTile[]>(() => {
   const n = props.now;
@@ -170,6 +172,14 @@ const tiles = computed<DetailTile[]>(() => {
   return result;
 });
 
+const primaryTiles = computed<DetailTile[]>(() =>
+  tiles.value.filter((tile) => PRIMARY_TILE_KEYS.includes(tile.key)),
+);
+
+const moreTiles = computed<DetailTile[]>(() =>
+  tiles.value.filter((tile) => !PRIMARY_TILE_KEYS.includes(tile.key)),
+);
+
 const sunriseTime = computed<string | null>(() =>
   props.today?.sunriseUnixTime != null
     ? formatClock(props.today.sunriseUnixTime)
@@ -192,7 +202,7 @@ const showSun = computed(
     <UiCard variant="panel">
       <div class="grid grid-cols-2 gap-3">
         <UiCard
-          v-for="tile in tiles"
+          v-for="tile in primaryTiles"
           :key="tile.key"
           variant="inset"
           padding="sm"
@@ -214,6 +224,37 @@ const showSun = computed(
           </p>
         </UiCard>
       </div>
+      <details v-if="moreTiles.length > 0" class="mt-3">
+        <summary
+          class="flex min-h-11 cursor-pointer items-center px-1 text-footnote font-medium text-hint"
+        >
+          Más detalles
+        </summary>
+        <div class="grid grid-cols-2 gap-3">
+          <UiCard
+            v-for="tile in moreTiles"
+            :key="tile.key"
+            variant="inset"
+            padding="sm"
+            role="group"
+            :aria-label="`${tile.label}: ${tile.value}`"
+          >
+            <p class="flex items-center gap-1.5 text-footnote text-hint">
+              <component
+                :is="tile.icon"
+                :size="16"
+                :style="tile.iconStyle"
+                aria-hidden="true"
+              />
+              <span>{{ tile.label }}</span>
+            </p>
+            <p class="mt-1 text-title tabular-nums">{{ tile.value }}</p>
+            <p v-if="tile.footer" :class="tile.footerClass">
+              {{ tile.footer }}
+            </p>
+          </UiCard>
+        </div>
+      </details>
     </UiCard>
 
     <ListGroup v-if="today && showSun">

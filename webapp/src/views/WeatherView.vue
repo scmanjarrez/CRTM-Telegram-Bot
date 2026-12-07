@@ -42,7 +42,7 @@ const hours = computed<WeatherSnapshotDto[]>(() => {
     .filter((h) => h.unixTime === null || h.unixTime * 1000 > cutoff)
     .slice(0, 24);
 });
-const days = computed(() => weather.data.value?.days ?? []);
+const days = computed(() => (weather.data.value?.days ?? []).slice(0, 5));
 const today = computed<WeatherSnapshotDto | null>(() => days.value[0] ?? null);
 
 function iconOf(snapshot: WeatherSnapshotDto) {
