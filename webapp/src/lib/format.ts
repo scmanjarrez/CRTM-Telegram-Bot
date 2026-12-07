@@ -12,6 +12,28 @@ export function formatDistance(m: number): string {
   return `${(m / 1000).toFixed(1).replace('.', ',')} km`
 }
 
+const LINK_WORDS = new Set(['de', 'del', 'la', 'el', 'los', 'las', 'y'])
+
+export function prettifyName(raw: string): string {
+  const parts = raw.split(/([\s\-/()]+)/)
+  let wordIndex = 0
+  return parts
+    .map((token) => {
+      if (!/\p{L}/u.test(token)) return token
+      const isFirst = wordIndex === 0
+      wordIndex++
+      if (token !== token.toLocaleUpperCase('es-ES')) return token
+      const lower = token.toLocaleLowerCase('es-ES')
+      const letterCount = token.replace(/[^\p{L}]/gu, '').length
+      if (letterCount >= 4) {
+        return lower.charAt(0).toLocaleUpperCase('es-ES') + lower.slice(1)
+      }
+      if (!isFirst && LINK_WORDS.has(lower)) return lower
+      return token
+    })
+    .join('')
+}
+
 export function formatClock(iso: string): string {
   return new Date(iso).toLocaleTimeString('es-ES', {
     hour: '2-digit',

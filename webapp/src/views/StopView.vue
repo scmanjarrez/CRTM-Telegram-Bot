@@ -19,7 +19,7 @@ import { useAsync } from '@/composables/useAsync'
 import { useFavorites } from '@/composables/useFavorites'
 import { usePolling } from '@/composables/usePolling'
 import { useToast } from '@/composables/useToast'
-import { formatClock } from '@/lib/format'
+import { formatClock, prettifyName } from '@/lib/format'
 import { hasLines, isTransport, STOP_NOUN, TRANSPORT_LABEL } from '@/lib/transports'
 import { haptic, hasNativeBack, openLink } from '@/telegram'
 
@@ -100,8 +100,28 @@ const sortedArrivals = computed<ArrivalDto[]>(() =>
     (a, b) => (a.seconds ?? Number.MAX_SAFE_INTEGER) - (b.seconds ?? Number.MAX_SAFE_INTEGER),
   ),
 )
+// Llegadas con estimación; si ninguna la tiene, se muestran todas para no dejar la ficha vacía.
+const liveArrivals = computed<ArrivalDto[]>(() => {
+  const live = sortedArrivals.value.filter((a) => a.seconds !== null)
+  return live.length > 0 ? live : sortedArrivals.value
+})
+// Una sola llegada por línea, destino y andén (la más próxima).
+const uniqueArrivals = computed<ArrivalDto[]>(() => {
+  const seen = new Set<string>()
+  return liveArrivals.value.filter((a) => {
+    const key = `${a.line}\u0000${a.destination}\u0000${a.platform ?? ''}`
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+})
+// Llegadas sin estimación ocultas, solo si hay alguna con estimación.
+const hiddenCount = computed<number>(() => {
+  if (!liveArrivals.value.some((a) => a.seconds !== null)) return 0
+  return sortedArrivals.value.filter((a) => a.seconds === null).length
+})
 // Próxima llegada (panel destacado) y resto (lista).
-const nextArrival = computed<ArrivalDto | null>(() => sortedArrivals.value[0] ?? null)
+const nextArrival = computed<ArrivalDto | null>(() => uniqueArrivals.value[0] ?? null)
 // Esperas de 2 h o más no son una llegada inminente: se etiquetan como servicio.
 const heroLabel = computed(() =>
   nextArrival.value?.seconds !== null &&
@@ -110,7 +130,7 @@ const heroLabel = computed(() =>
     ? 'Próximo servicio'
     : 'Próximo',
 )
-const otherArrivals = computed<ArrivalDto[]>(() => sortedArrivals.value.slice(1))
+const otherArrivals = computed<ArrivalDto[]>(() => uniqueArrivals.value.slice(1))
 // Líneas que pasan: las de la ficha y las de las llegadas, sin repetir.
 const passingLines = computed<string[]>(() => {
   const lines = new Set<string>(detail.value?.lines ?? [])
@@ -408,14 +428,14 @@ watch(
                         :line="nextArrival.line"
                         size="lg"
                       />
-                      <p class="min-w-0 flex-1 line-clamp-2 break-words text-title text-text">{{ nextArrival.destination }}</p>
+                      <p class="min-w-0 flex-1 line-clamp-2 break-words text-title text-text">{{ prettifyName(nextArrival.destination) }}</p>
                     </div>
                     <p v-if="platformLabel(nextArrival)" class="text-footnote text-hint">
                       {{ platformLabel(nextArrival) }}
                     </p>
                   </UiCard>
                   <p
-                    v-if="(transport === 'metro' || transport === 'cercanias') && sortedArrivals.length === 1"
+                    v-if="(transport === 'metro' || transport === 'cercanias') && uniqueArrivals.length === 1"
                     class="px-1 text-footnote text-hint"
                   >
                     Solo hay un tren previsto ahora.
@@ -426,7 +446,7 @@ watch(
                   <ListRow
                     v-for="(arrival, index) in otherArrivals"
                     :key="`${arrival.line}|${arrival.destination}|${index}`"
-                    :title="arrival.destination"
+                    :title="prettifyName(arrival.destination)"
                     :subtitle="platformLabel(arrival)"
                   >
                     <template #leading>
@@ -448,6 +468,10 @@ watch(
                   class="px-1 py-2 text-sm text-hint"
                 >
                   No hay llegadas previstas ahora.
+                </p>
+
+                <p v-if="hiddenCount > 0" class="px-1 text-footnote text-hint">
+                  {{ hiddenCount === 1 ? '1 servicio sin estimación' : `${hiddenCount} servicios sin estimación` }}
                 </p>
               </template>
             </section>
@@ -476,7 +500,7 @@ watch(
                   <p class="text-3xl font-extrabold tabular-nums text-text">
                     {{ bici.bikes }}<span class="text-base font-semibold text-hint">/{{ bici.total }}</span>
                   </p>
-                  <div class="h-1.5 overflow-hidden rounded-full bg-border" role="presentation">
+                  <div class="h-1.5 overflow-hidden rounded-full bg-surface-3" role="presentation">
                     <div
                       class="h-full rounded-full bg-brand transition-[width] duration-300 ease-out"
                       :style="{ width: `${biciBikesPct}%` }"
@@ -488,7 +512,7 @@ watch(
                   <p class="text-3xl font-extrabold tabular-nums text-text">
                     {{ bici.docks }}<span class="text-base font-semibold text-hint">/{{ bici.total }}</span>
                   </p>
-                  <div class="h-1.5 overflow-hidden rounded-full bg-border" role="presentation">
+                  <div class="h-1.5 overflow-hidden rounded-full bg-surface-3" role="presentation">
                     <div
                       class="h-full rounded-full bg-success transition-[width] duration-300 ease-out"
                       :style="{ width: `${biciDocksPct}%` }"
