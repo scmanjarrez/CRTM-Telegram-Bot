@@ -37,6 +37,7 @@ const SEARCH_DEBOUNCE_MS = 250
 const ARRIVALS_BICI_STOPS = 2
 const ARRIVALS_CONCURRENCY = 2
 const ARRIVALS_PER_STOP = 2
+const ARRIVALS_TIMEOUT_MS = 8000
 const MIN_QUERY_LENGTH = 2
 const MAX_RESULTS = 6
 const ZONE_THRESHOLD_M = 150
@@ -208,7 +209,17 @@ async function loadArrivals(list: NearbyStopDto[]): Promise<void> {
     while (next !== undefined) {
       const key = stopId(next.ref)
       try {
-        const res = await api.arrivals(next.ref.transport, next.ref.stationId)
+        let timeoutId: number | undefined
+        const timeout = new Promise<never>((_, reject) => {
+          timeoutId = window.setTimeout(
+            () => reject(new Error('Tiempo agotado.')),
+            ARRIVALS_TIMEOUT_MS,
+          )
+        })
+        const res = await Promise.race([
+          api.arrivals(next.ref.transport, next.ref.stationId),
+          timeout,
+        ]).finally(() => window.clearTimeout(timeoutId))
         if (seq !== arrivalsSeq) return
         const rows = nextArrivals(res.arrivals)
         arrivalsByKey.value = {
@@ -516,7 +527,7 @@ onBeforeUnmount(() => {
                 type="search"
                 enterkeyhint="search"
                 autocomplete="off"
-                placeholder="Busca una parada o estación"
+                placeholder="Parada o estación"
                 class="min-h-12 w-full rounded-[14px] bg-surface-2 py-2 pr-4 pl-10 text-base text-text placeholder:text-hint outline-none focus-visible:ring-2 focus-visible:ring-brand"
                 @focus="searchOpen = true"
                 @blur="searchOpen = false"
@@ -526,13 +537,14 @@ onBeforeUnmount(() => {
             </label>
             <button
               type="button"
-              class="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-2 text-text outline-none focus-visible:ring-2 focus-visible:ring-brand lg:hidden"
-              aria-label="Radio de búsqueda"
+              class="flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-sm font-medium tabular-nums text-text outline-none focus-visible:ring-2 focus-visible:ring-brand lg:hidden"
+              :aria-label="`Radio de búsqueda: ${formatDistance(radius)}`"
               aria-controls="nearby-filters"
               :aria-expanded="filtersOpen"
               @click="filtersOpen = !filtersOpen"
             >
-              <SlidersHorizontal :size="20" aria-hidden="true" />
+              <SlidersHorizontal :size="18" aria-hidden="true" />
+              {{ formatDistance(radius) }}
             </button>
           </div>
 
@@ -543,7 +555,7 @@ onBeforeUnmount(() => {
           >
             <ul
               v-if="visibleResults.length > 0"
-              class="flex flex-col divide-y divide-border"
+              class="flex flex-col divide-y divide-separator"
               aria-label="Resultados"
             >
               <li v-for="station in visibleResults" :key="stopId(station)">

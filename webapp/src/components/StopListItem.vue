@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
-import { Bike, ChevronRight, Star } from '@lucide/vue'
+import { Bike, ChevronRight, MapPin, Star } from '@lucide/vue'
 import type { ArrivalDto, StationRefDto, Transport } from '@/api/types'
 import LineBadge from '@/components/LineBadge.vue'
 import CountdownTime from '@/components/ui/CountdownTime.vue'
 import { TRANSPORT_ICON, TRANSPORT_LABEL, stopPath } from '@/lib/transports'
-import { formatDistance } from '@/lib/format'
+import { formatDistance, prettifyName } from '@/lib/format'
 
 const props = withDefaults(
   defineProps<{
@@ -90,6 +90,12 @@ const rowClass = computed(() =>
         <span>{{ bici.docks }} {{ docksLabel }}</span>
       </span>
       <span v-if="showRealName" class="line-clamp-1 text-sm text-hint">{{ item.name }}</span>
+      <span
+        v-if="distanceM !== undefined"
+        class="flex items-center gap-1 text-sm tabular-nums text-hint"
+      >
+        <MapPin class="size-3.5 shrink-0" aria-hidden="true" />{{ formatDistance(distanceM) }}
+      </span>
       <span v-if="visibleLines.length > 0" class="flex flex-wrap items-center gap-1">
         <LineBadge
           v-for="line in visibleLines"
@@ -137,21 +143,11 @@ const rowClass = computed(() =>
             :seconds="arrival.seconds"
             :fetched-at="arrivalsFetchedAt"
           />
-          <p class="order-3 basis-full min-w-0 line-clamp-2 break-words text-sm text-hint">{{ arrival.destination }}</p>
+          <p class="order-3 basis-full min-w-0 line-clamp-2 break-words text-sm text-hint">{{ prettifyName(arrival.destination) }}</p>
         </li>
       </ul>
     </div>
 
-    <span
-      v-if="distanceM !== undefined"
-      class="shrink-0 text-sm font-medium tabular-nums text-hint"
-    >
-      a {{ formatDistance(distanceM) }}
-    </span>
-    <ChevronRight
-      v-else
-      class="size-4 shrink-0 text-hint"
-      aria-hidden="true"
-    />
+    <ChevronRight class="size-4 shrink-0 text-hint" aria-hidden="true" />
   </RouterLink>
 </template>
