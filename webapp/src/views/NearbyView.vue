@@ -255,8 +255,17 @@ watch(
   },
 )
 
+// Leyenda estable: se guarda cuando no hay foco, para que no se reduzca al filtrar.
+const legendAll = ref<Transport[]>([])
+watch(stops, (list) => {
+  if (transports.value.length !== TRANSPORT_ORDER.length || list.length === 0) return
+  const present = new Set(list.map((stop) => stop.ref.transport))
+  legendAll.value = TRANSPORT_ORDER.filter((t) => present.has(t))
+})
+
 // Transportes presentes en los resultados (leyenda).
 const legendTransports = computed<Transport[]>(() => {
+  if (legendAll.value.length > 0) return legendAll.value
   const present = new Set(stops.value.map((stop) => stop.ref.transport))
   return TRANSPORT_ORDER.filter((t) => present.has(t))
 })
@@ -452,6 +461,8 @@ onBeforeUnmount(() => {
         :zoom="INITIAL_ZOOM"
         :notice-class="NOTICE_CLASS"
         :show-zoom="false"
+        :follow-user-on-ready="initialView === null"
+        :extra-stops="stops"
         @select="onSelectStop"
         @tap="onTap"
         @moveend="onMoveEnd"
@@ -628,9 +639,11 @@ onBeforeUnmount(() => {
               :key="t"
               type="button"
               :aria-pressed="isFocusedTransport(t)"
+              :aria-label="isFocusedTransport(t) ? `Quitar filtro ${TRANSPORT_LABEL[t]}` : undefined"
               :class="[
                 'flex min-h-11 shrink-0 items-center gap-1.5 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-brand',
                 isFocusedTransport(t) ? 'rounded-full bg-surface-2 px-3 text-text' : 'px-1 text-hint',
+                transports.length === 1 && !isFocusedTransport(t) ? 'opacity-50' : '',
               ]"
               @click="focusTransport(t)"
             >
@@ -640,6 +653,7 @@ onBeforeUnmount(() => {
                 aria-hidden="true"
               />
               {{ TRANSPORT_LABEL[t] }}
+              <X v-if="isFocusedTransport(t)" :size="14" aria-hidden="true" />
             </button>
           </div>
         </template>

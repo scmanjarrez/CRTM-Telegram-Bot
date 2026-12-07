@@ -106,11 +106,19 @@ const rowClass = computed(() =>
         </span>
       </span>
       <p
-        v-if="arrivalsStatus && visibleArrivals.length === 0 && item.transport !== 'bicimad'"
+        v-if="arrivalsStatus && visibleArrivals.length === 0 && !(item.transport === 'bicimad' && bici)"
         class="min-h-5 text-sm text-hint"
         :class="arrivalsStatus === 'loading' ? 'animate-pulse motion-reduce:animate-none' : ''"
       >
-        {{ arrivalsStatus === 'loading' ? 'Consultando tiempos…' : 'Sin tiempos ahora' }}
+        {{
+          arrivalsStatus === 'loading'
+            ? item.transport === 'bicimad'
+              ? 'Consultando disponibilidad…'
+              : 'Consultando tiempos…'
+            : item.transport === 'bicimad'
+              ? 'Sin datos de bicis ahora'
+              : 'Sin tiempos ahora'
+        }}
       </p>
       <ul
         v-if="visibleArrivals.length > 0"

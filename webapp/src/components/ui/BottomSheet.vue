@@ -208,8 +208,8 @@ onBeforeUnmount(() => {
       @pointercancel="onPointerCancel"
       @keydown="onZoneKeydown"
     >
-      <div class="flex justify-center p-2 lg:hidden" aria-hidden="true">
-        <span class="h-[5px] w-9 rounded-full bg-surface-3" />
+      <div class="flex min-h-6 items-center justify-center py-3 lg:hidden" aria-hidden="true">
+        <span class="h-1.5 w-12 rounded-full bg-surface-3" />
       </div>
       <slot name="header" />
     </div>

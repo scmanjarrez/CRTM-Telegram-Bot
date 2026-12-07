@@ -21,14 +21,18 @@ const props = withDefaults(
     zoom?: number
     noticeClass?: string
     showZoom?: boolean
+    extraStops?: NearbyStopDto[]
+    followUserOnReady?: boolean
   }>(),
   {
+    followUserOnReady: false,
     selectedKey: null,
     userLocation: null,
     center: () => ({ lat: 40.4168, lon: -3.7038 }),
     zoom: 13,
     noticeClass: 'top-3',
     showZoom: true,
+    extraStops: () => [],
   },
 )
 
@@ -125,8 +129,13 @@ function paintStops(): void {
   const pastel = cssVar('--c-brand-pastel')
   const white = cssVar('--c-surface')
 
-  for (const stop of stops.value) {
-    const selected = stopKey(stop) === props.selectedKey
+  const painted = new Set<string>()
+  const all = [...stops.value, ...props.extraStops]
+  for (const stop of all) {
+    const key = stopKey(stop)
+    if (painted.has(key)) continue
+    painted.add(key)
+    const selected = key === props.selectedKey
     const marker = l.circleMarker([stop.lat, stop.lon], {
       radius: selected ? 10 : 6,
       color: selected ? pastel : white,
@@ -225,9 +234,13 @@ watch(ready, (isReady) => {
 
   paintAll()
   emitView()
+  if (props.followUserOnReady && props.userLocation) {
+    baseRecenter(props.userLocation.lat, props.userLocation.lon, 15)
+  }
 })
 
 watch([stops, () => props.selectedKey], paintStops)
+watch(() => props.extraStops, paintStops)
 watch(() => props.userLocation, paintUser, { deep: true })
 
 function flyTo(lat: number, lon: number, zoom?: number): void {
