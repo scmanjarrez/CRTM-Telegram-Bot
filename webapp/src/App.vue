@@ -11,9 +11,18 @@ const route = useRoute();
 const router = useRouter();
 const toast = useToast();
 
+// Pestaña de origen: la última pestaña raíz visitada (F6).
+const originTab = ref<TabDef['id'] | null>(null);
+
 watch(
   () => route.path,
-  () => toast.dismiss(),
+  () => {
+    toast.dismiss();
+    const tab = TABS.find((t) => t.path === route.path);
+    if (tab) {
+      originTab.value = tab.id;
+    }
+  },
 );
 
 const showTabs = computed<boolean>(() => !route.meta.fullscreen);
@@ -31,6 +40,9 @@ watch(
 );
 
 function isActive(tab: TabDef): boolean {
+  if (route.meta.parentTab === 'buscar' && originTab.value === 'inicio') {
+    return tab.id === 'inicio';
+  }
   return route.path === tab.path || route.meta.parentTab === tab.id;
 }
 
@@ -75,11 +87,29 @@ function isTextField(target: EventTarget | null): boolean {
   );
 }
 
+const KEYBOARD_GAP = 120;
+
+function viewportKeyboardOpen(): boolean {
+  const vv = window.visualViewport;
+  return !vv || vv.height < window.innerHeight - KEYBOARD_GAP;
+}
+
 function onFocusIn(event: FocusEvent): void {
   if (isTextField(event.target)) {
     clearTimeout(keyboardCloseTimer);
-    keyboardOpen.value = true;
+    keyboardOpen.value = viewportKeyboardOpen();
   }
+}
+
+function onViewportResize(): void {
+  const active = document.activeElement;
+  if (!viewportKeyboardOpen() && isTextField(active)) {
+    // Teclado cerrado con Atrás: soltar el foco para que vuelva la barra.
+    (active as HTMLElement).blur();
+    keyboardOpen.value = false;
+    return;
+  }
+  keyboardOpen.value = viewportKeyboardOpen() && isTextField(active);
 }
 
 function onFocusOut(): void {
@@ -93,11 +123,13 @@ function onFocusOut(): void {
 onMounted(() => {
   document.addEventListener("focusin", onFocusIn);
   document.addEventListener("focusout", onFocusOut);
+  window.visualViewport?.addEventListener("resize", onViewportResize);
 });
 
 onBeforeUnmount(() => {
   document.removeEventListener("focusin", onFocusIn);
   document.removeEventListener("focusout", onFocusOut);
+  window.visualViewport?.removeEventListener("resize", onViewportResize);
   clearTimeout(keyboardCloseTimer);
   releaseBackButton?.();
   setBackButton(false);

@@ -15,6 +15,7 @@ import CountdownTime from '@/components/ui/CountdownTime.vue'
 import ListGroup from '@/components/ui/ListGroup.vue'
 import ListRow from '@/components/ui/ListRow.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
+import UiButton from '@/components/ui/UiButton.vue'
 import UiChip from '@/components/ui/UiChip.vue'
 import UiMarquee from '@/components/ui/UiMarquee.vue'
 import {
@@ -29,6 +30,8 @@ import {
 
 const CODE_PATTERN = /^[A-Za-z0-9]{1,5}$/
 const DIGIT_PATTERN = /^\d$/
+const LINE_PREFIX_PATTERN = /^l[ií]nea\s+/i
+const RAIL_TRANSPORTS: readonly Transport[] = ['metro', 'cercanias']
 
 const RECENT_KEY = 'crtm-recent-searches'
 const RECENT_MAX = 6
@@ -73,13 +76,18 @@ const term = computed(() => query.value.trim())
 const eligible = computed(
   () => term.value.length >= 2 || (term.value.length === 1 && DIGIT_PATTERN.test(term.value)),
 )
-const isRouteCode = computed(() => eligible.value && CODE_PATTERN.test(term.value))
+// "Línea 5" se trata como "5" para búsquedas de línea.
+const lineTerm = computed(() => {
+  const stripped = term.value.replace(LINE_PREFIX_PATTERN, '')
+  return stripped.length > 0 ? stripped : term.value
+})
+const isRouteCode = computed(() => eligible.value && CODE_PATTERN.test(lineTerm.value))
 
 const search = useAsync(
-  () => api.search(term.value, transport.value ?? undefined),
+  () => api.search(lineTerm.value, transport.value ?? undefined),
   { immediate: false },
 )
-const routes = useAsync(() => api.routeSearch(term.value), { immediate: false })
+const routes = useAsync(() => api.routeSearch(lineTerm.value), { immediate: false })
 
 // Líneas del transporte filtrado, mostradas en el estado sin consulta.
 interface LinesState {
@@ -122,12 +130,49 @@ const results = computed<StationRefDto[]>(() => search.data.value?.results ?? []
 const routeList = computed<RouteMatchDto[]>(() =>
   isRouteCode.value ? (routes.data.value?.routes ?? []) : [],
 )
+const visibleRoutes = computed<RouteMatchDto[]>(() =>
+  routeList.value.filter((r) => transport.value === null || r.transport === transport.value),
+)
+
+// Códigos de Metro y Cercanías, cargados la primera vez que el término parece una línea.
+const railCodes = ref<Partial<Record<Transport, string[]>>>({})
+
+async function ensureRailLines(): Promise<void> {
+  const targets = RAIL_TRANSPORTS.filter(
+    (t) => (transport.value === null || transport.value === t) && railCodes.value[t] === undefined,
+  )
+  await Promise.all(
+    targets.map(async (t) => {
+      try {
+        const data = await api.lines(t)
+        railCodes.value = { ...railCodes.value, [t]: data.lines }
+      } catch {
+        // Sin códigos de este transporte: no se muestran coincidencias de Metro/Cercanías.
+      }
+    }),
+  )
+}
+
+const railLineMatches = computed<{ transport: Transport; code: string }[]>(() => {
+  if (!isRouteCode.value) return []
+  const needle = lineTerm.value.toLowerCase()
+  const matches: { transport: Transport; code: string }[] = []
+  for (const t of RAIL_TRANSPORTS) {
+    if (transport.value !== null && transport.value !== t) continue
+    const code = (railCodes.value[t] ?? []).find((c) => c.toLowerCase() === needle)
+    if (code !== undefined) matches.push({ transport: t, code })
+  }
+  return matches
+})
 
 watch(
   [term, transport],
   () => {
     if (eligible.value) void search.run()
-    if (isRouteCode.value) void routes.run()
+    if (isRouteCode.value) {
+      void routes.run()
+      void ensureRailLines()
+    }
   },
   { immediate: true },
 )
@@ -205,8 +250,16 @@ function exampleLabel(value: string): string {
   return /^\d+$/.test(value) ? `Línea ${value}` : value
 }
 
-const examples = computed<readonly string[]>(() =>
-  transport.value === null ? EXAMPLES_ALL : EXAMPLES[transport.value],
+// Los ejemplos que ya aparecen en recientes se omiten para no repetirlos.
+const examples = computed<readonly string[]>(() => {
+  const base = transport.value === null ? EXAMPLES_ALL : EXAMPLES[transport.value]
+  const seen = new Set(recent.value.map((v) => v.toLowerCase()))
+  return base.filter((v) => !seen.has(v.toLowerCase()))
+})
+
+const emptyMessage = computed(
+  () =>
+    `Sin resultados para «${term.value}»${transport.value !== null ? ` en ${TRANSPORT_LABEL[transport.value]}` : ''}.`,
 )
 
 function favoriteAlias(stop: StationRefDto): string | undefined {
@@ -426,7 +479,7 @@ onBeforeUnmount(clearRecentTimer)
           </ListGroup>
         </section>
 
-        <section aria-labelledby="search-examples-title" class="flex flex-col gap-2">
+        <section v-if="examples.length > 0" aria-labelledby="search-examples-title" class="flex flex-col gap-2">
           <h2 id="search-examples-title" class="px-1 text-footnote text-hint">Prueba con…</h2>
           <ul class="flex flex-wrap gap-2">
             <li v-for="example in examples" :key="example">
@@ -469,8 +522,12 @@ onBeforeUnmount(clearRecentTimer)
       </p>
 
       <template v-else>
-        <section v-if="isRouteCode" aria-labelledby="search-routes-title" class="flex flex-col gap-2">
-          <h2 id="search-routes-title" class="px-1 text-footnote text-hint">Líneas de bus</h2>
+        <section
+          v-if="isRouteCode && (routes.loading.value || routes.error.value || visibleRoutes.length > 0 || railLineMatches.length > 0)"
+          aria-labelledby="search-routes-title"
+          class="flex flex-col gap-2"
+        >
+          <h2 id="search-routes-title" class="px-1 text-footnote text-hint">Líneas</h2>
 
           <SkeletonList v-if="routes.loading.value" :rows="1" />
           <StateViews
@@ -478,11 +535,24 @@ onBeforeUnmount(clearRecentTimer)
             :kind="routes.notStarted.value ? 'not-started' : 'error'"
             @retry="routes.run"
           />
-          <ListGroup v-else-if="routeList.length > 0">
+          <ListGroup v-if="visibleRoutes.length > 0 || railLineMatches.length > 0">
             <ListRow
-              v-for="r in routeList"
+              v-for="line in railLineMatches"
+              :key="`${line.transport}-${line.code}`"
+              :title="`Línea ${line.code}`"
+              :subtitle="TRANSPORT_LABEL[line.transport]"
+              chevron
+              :to="`/linea/${line.transport}/${encodeURIComponent(line.code)}`"
+            >
+              <template #leading>
+                <LineBadge :transport="line.transport" :line="line.code" size="md" />
+              </template>
+            </ListRow>
+            <ListRow
+              v-for="r in visibleRoutes"
               :key="`${r.transport}-${r.routeId}`"
               :title="r.name"
+              :subtitle="TRANSPORT_LABEL[r.transport]"
               chevron
               :to="routePath(r)"
             >
@@ -499,10 +569,21 @@ onBeforeUnmount(clearRecentTimer)
           :kind="search.notStarted.value ? 'not-started' : 'error'"
           @retry="search.run"
         />
-        <p v-else-if="isRouteCode && routeList.length > 0 && results.length === 0" class="px-1 text-sm text-hint">
+        <p v-else-if="isRouteCode && visibleRoutes.length > 0 && results.length === 0" class="px-1 text-sm text-hint">
           Sin paradas con ese nombre. Abre una línea para ver sus paradas.
         </p>
-        <StateViews v-else-if="results.length === 0 && routeList.length === 0" kind="empty" />
+        <div
+          v-else-if="results.length === 0 && visibleRoutes.length === 0 && railLineMatches.length === 0"
+          class="flex flex-col gap-3"
+        >
+          <StateViews kind="empty" :message="emptyMessage" />
+          <UiButton v-if="transport !== null" variant="secondary" block @click="transport = null">
+            Buscar en todos los transportes
+          </UiButton>
+          <p v-else class="text-sm text-hint text-center">
+            Prueba con otro nombre o abre Metro › Líneas.
+          </p>
+        </div>
         <template v-else-if="results.length > 0">
           <div v-for="group in resultGroups" :key="group.transport" class="flex flex-col gap-2">
             <ListGroup :header="group.grouped ? TRANSPORT_LABEL[group.transport] : undefined">
