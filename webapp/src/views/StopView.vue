@@ -54,9 +54,23 @@ function goBack(): void {
 }
 
 const stop = useAsync(() => api.stop(requireTransport(), stopId.value), { immediate: false })
-const arrivals = useAsync(() => api.arrivals(requireTransport(), stopId.value), {
-  immediate: false,
-})
+const ARRIVALS_TIMEOUT_MS = 8000
+
+const arrivals = useAsync(
+  () => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(
+        () => reject(new ApiError(504, 'timeout', 'Tiempo de espera agotado.')),
+        ARRIVALS_TIMEOUT_MS,
+      )
+    })
+    return Promise.race([api.arrivals(requireTransport(), stopId.value), timeout]).finally(() =>
+      clearTimeout(timer),
+    )
+  },
+  { immediate: false },
+)
 
 const detail = computed(() => stop.data.value)
 const bici = computed(() => arrivals.data.value?.bici ?? null)
@@ -98,6 +112,12 @@ const heroLabel = computed(() =>
     : 'Próximo',
 )
 const otherArrivals = computed<ArrivalDto[]>(() => sortedArrivals.value.slice(1))
+// Líneas que pasan: las de la ficha y las de las llegadas, sin repetir.
+const passingLines = computed<string[]>(() => {
+  const lines = new Set<string>(detail.value?.lines ?? [])
+  for (const arrival of arrivalList.value) lines.add(arrival.line)
+  return [...lines]
+})
 
 function platformLabel(arrival: ArrivalDto): string | undefined {
   if (!arrival.platform || transport.value === null) return undefined
@@ -133,8 +153,8 @@ const mapMarkers = computed<
 })
 
 const arrivalsErrorText = computed(() =>
-  arrivals.error.value?.status === 502
-    ? 'No hemos podido consultar los tiempos ahora.'
+  arrivals.error.value?.status === 502 || arrivals.error.value?.status === 504
+    ?'No hemos podido consultar los tiempos ahora.'
     : 'No se pudieron actualizar las llegadas.',
 )
 
@@ -310,6 +330,7 @@ watch(
                 <div class="flex min-h-11 items-center justify-between gap-2 px-1">
                   <h2 id="arrivals-title" class="text-headline text-text">Próximas llegadas</h2>
                   <UiButton
+                    v-if="!arrivals.error.value || nextArrival"
                     variant="ghost"
                     size="sm"
                     class="shrink-0 min-w-11 !size-11 !min-h-11 !p-0"
@@ -327,7 +348,16 @@ watch(
                 <p v-if="fetchedAt" class="text-footnote text-hint px-1">
                   Actualizado a las {{ formatClock(fetchedAt) }}
                 </p>
-                <p v-else-if="!arrivals.error.value" class="text-footnote text-hint px-1">
+                <p
+                  v-else-if="arrivals.loading.value && !arrivals.data.value"
+                  class="text-footnote text-hint px-1"
+                >
+                  Consultando tiempos…
+                </p>
+                <p
+                  v-else-if="!arrivals.loading.value && !arrivals.error.value"
+                  class="text-footnote text-hint px-1"
+                >
                   Sin datos todavía
                 </p>
               </div>
@@ -343,7 +373,7 @@ watch(
                   :class="
                     nextArrival
                       ? 'flex flex-wrap items-center justify-between gap-2 px-1 text-sm text-text'
-                      : 'flex flex-col items-center justify-center gap-3 px-1 py-4 text-center text-sm text-text'
+                      : 'flex flex-col gap-3 px-1 py-4 text-left text-sm text-text'
                   "
                 >
                   <span>{{ arrivalsErrorText }}</span>
@@ -387,6 +417,12 @@ watch(
                       {{ platformLabel(nextArrival) }}
                     </p>
                   </UiCard>
+                  <p
+                    v-if="(transport === 'metro' || transport === 'cercanias') && sortedArrivals.length === 1"
+                    class="px-1 text-footnote text-hint"
+                  >
+                    Solo hay un tren previsto ahora.
+                  </p>
                 </template>
 
                 <ListGroup v-if="otherArrivals.length > 0">
@@ -503,7 +539,7 @@ watch(
             </UiCard>
 
             <section
-              v-if="detail.lines.length > 0"
+              v-if="passingLines.length > 0"
               aria-labelledby="lines-title"
               class="max-lg:order-2 lg:order-3 flex flex-col gap-2"
             >
@@ -511,7 +547,7 @@ watch(
               <div class="flex flex-wrap gap-2">
                 <template v-if="linksToSearch">
                   <RouterLink
-                    v-for="line in detail.lines"
+                    v-for="line in passingLines"
                     :key="line"
                     :to="{ path: '/buscar', query: { q: line } }"
                     class="inline-flex min-h-11 items-center rounded-md transition duration-200 ease-out active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
@@ -522,7 +558,7 @@ watch(
                 </template>
                 <template v-else-if="linksToLine">
                   <RouterLink
-                    v-for="line in detail.lines"
+                    v-for="line in passingLines"
                     :key="line"
                     :to="`/linea/${transport}/${encodeURIComponent(line)}`"
                     class="inline-flex min-h-11 items-center rounded-md transition duration-200 ease-out active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
@@ -533,7 +569,7 @@ watch(
                 </template>
                 <template v-else>
                   <LineBadge
-                    v-for="line in detail.lines"
+                    v-for="line in passingLines"
                     :key="line"
                     :transport="transport"
                     :line="line"

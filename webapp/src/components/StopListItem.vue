@@ -20,7 +20,7 @@ const props = withDefaults(
     arrivals?: ArrivalDto[]
     fetchedAt?: string
     bici?: { bikes: number; docks: number; total: number }
-    arrivalsUnavailable?: boolean
+    arrivalsStatus?: 'loading' | 'unavailable'
   }>(),
   { flat: false },
 )
@@ -107,10 +107,11 @@ const rowClass = computed(() =>
         </span>
       </span>
       <p
-        v-if="arrivalsUnavailable && visibleArrivals.length === 0 && item.transport !== 'bicimad'"
-        class="text-sm text-hint"
+        v-if="arrivalsStatus && visibleArrivals.length === 0 && item.transport !== 'bicimad'"
+        class="min-h-5 text-sm text-hint"
+        :class="arrivalsStatus === 'loading' ? 'animate-pulse motion-reduce:animate-none' : ''"
       >
-        Sin tiempos ahora
+        {{ arrivalsStatus === 'loading' ? 'Consultando tiempos…' : 'Sin tiempos ahora' }}
       </p>
       <ul
         v-if="visibleArrivals.length > 0"

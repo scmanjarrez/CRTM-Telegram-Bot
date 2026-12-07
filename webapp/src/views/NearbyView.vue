@@ -156,12 +156,12 @@ interface StopArrivals {
   bici?: BiciDto
 }
 const arrivalsByKey = ref<Record<string, StopArrivals>>({})
-// Paradas cuya petición falló o no trajo llegadas (no BiciMAD).
-const arrivalsUnavailable = ref<Record<string, true>>({})
+// Estado de las paradas consultadas: 'loading' mientras pide; 'unavailable' si falla o no trae llegadas (no BiciMAD). Sin clave = ok o no consultada.
+const arrivalsStatus = ref<Record<string, 'loading' | 'unavailable'>>({})
 let arrivalsSeq = 0
 
-function isUnavailable(station: StationRefDto): boolean {
-  return arrivalsUnavailable.value[stopId(station)] === true
+function statusOf(station: StationRefDto): 'loading' | 'unavailable' | undefined {
+  return arrivalsStatus.value[stopId(station)]
 }
 
 // Como nextArrivals de Home: sin estimación al final, una por line+destination, máx. 2.
@@ -186,7 +186,7 @@ function nextArrivals(rows: ArrivalDto[]): ArrivalDto[] {
 async function loadArrivals(list: NearbyStopDto[]): Promise<void> {
   const seq = ++arrivalsSeq
   arrivalsByKey.value = {}
-  arrivalsUnavailable.value = {}
+  arrivalsStatus.value = {}
   // Parada más cercana de cada transporte presente (BiciMAD: hasta ARRIVALS_BICI_STOPS).
   const sorted = [...list].sort((a, b) => a.distanceM - b.distanceM)
   const perTransport = new Map<Transport, number>()
@@ -198,6 +198,9 @@ async function loadArrivals(list: NearbyStopDto[]): Promise<void> {
     if (count >= limit) continue
     perTransport.set(transport, count + 1)
     queue.push(stop)
+  }
+  for (const stop of queue) {
+    arrivalsStatus.value = { ...arrivalsStatus.value, [stopId(stop.ref)]: 'loading' }
   }
   const worker = async (): Promise<void> => {
     let next = queue.shift()
@@ -215,13 +218,14 @@ async function loadArrivals(list: NearbyStopDto[]): Promise<void> {
             bici: res.bici ?? undefined,
           },
         }
-        if (rows.length === 0 && next.ref.transport !== 'bicimad') {
-          arrivalsUnavailable.value = { ...arrivalsUnavailable.value, [key]: true }
-        }
+        const status = { ...arrivalsStatus.value }
+        delete status[key]
+        if (rows.length === 0 && next.ref.transport !== 'bicimad') status[key] = 'unavailable'
+        arrivalsStatus.value = status
       } catch {
         // Error silencioso: la fila muestra "Sin tiempos ahora".
         if (seq === arrivalsSeq) {
-          arrivalsUnavailable.value = { ...arrivalsUnavailable.value, [key]: true }
+          arrivalsStatus.value = { ...arrivalsStatus.value, [key]: 'unavailable' }
         }
       }
       next = queue.shift()
@@ -242,7 +246,7 @@ watch(
     if (data === null) {
       arrivalsSeq += 1
       arrivalsByKey.value = {}
-      arrivalsUnavailable.value = {}
+      arrivalsStatus.value = {}
       return
     }
     if (sheetState.value === 'peek') sheetState.value = 'half'
@@ -691,7 +695,7 @@ onBeforeUnmount(() => {
                   :arrivals="arrivalsOf(stop.ref)?.rows"
                   :fetched-at="arrivalsOf(stop.ref)?.fetchedAt"
                   :bici="arrivalsOf(stop.ref)?.bici"
-                  :arrivals-unavailable="isUnavailable(stop.ref)"
+                  :arrivals-status="statusOf(stop.ref)"
                   :class="[
                     'transition duration-200 ease-out',
                     selectedId === stopId(stop.ref) ? 'bg-brand-soft' : '',
