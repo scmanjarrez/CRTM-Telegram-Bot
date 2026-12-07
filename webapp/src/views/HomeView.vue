@@ -19,6 +19,7 @@ import PullToRefresh from "@/components/ui/PullToRefresh.vue";
 import CountdownTime from "@/components/ui/CountdownTime.vue";
 import UiButton from "@/components/ui/UiButton.vue";
 import UiCard from "@/components/ui/UiCard.vue";
+import UiMarquee from "@/components/ui/UiMarquee.vue";
 import { useAsync } from "@/composables/useAsync";
 import { useFavorites } from "@/composables/useFavorites";
 import { usePolling } from "@/composables/usePolling";
@@ -84,6 +85,11 @@ const blocked = computed(
 
 const favError = computed(
   () => favs.error.value !== null && favs.error.value.code !== "not_started",
+);
+
+// Estado vacío sin favoritos: la navegación por transportes pasa a teselas.
+const emptyFavs = computed(
+  () => favsReady.value && !favError.value && favs.favorites.value.length === 0,
 );
 
 // Próximas llegadas: ordenadas por tiempo (null al final), una por línea+destino
@@ -407,10 +413,10 @@ onMounted(() => {
                   </span>
 
                   <div class="min-w-0 flex-1">
-                    <p class="truncate text-headline text-text">{{ fav.alias }}</p>
-                    <p class="truncate text-footnote text-hint">
+                    <UiMarquee as="p" class="text-headline text-text">{{ fav.alias }}</UiMarquee>
+                    <UiMarquee as="p" class="text-footnote text-hint">
                       {{ fav.alias !== fav.ref.name ? fav.ref.name : TRANSPORT_LABEL[fav.ref.transport] }}
-                    </p>
+                    </UiMarquee>
 
                     <template v-if="cardOf(fav)?.status === 'ok'">
                       <p
@@ -430,9 +436,9 @@ onMounted(() => {
                             :line="arrival.line"
                             size="sm"
                           />
-                          <p class="min-w-0 flex-1 truncate text-sm text-text">
+                          <UiMarquee as="p" class="min-w-0 flex-1 text-sm text-text">
                             {{ arrival.destination }}
-                          </p>
+                          </UiMarquee>
                           <CountdownTime
                             :seconds="arrival.seconds"
                             :fetched-at="fetchedOf(fav)"
@@ -483,20 +489,30 @@ onMounted(() => {
           </RouterLink>
         </section>
 
-        <nav aria-label="Transportes" class="flex flex-wrap gap-2">
+        <nav
+          aria-label="Transportes"
+          :class="emptyFavs ? 'grid grid-cols-2 gap-3' : 'flex flex-wrap gap-2'"
+        >
           <RouterLink
-            v-for="t in TRANSPORT_ORDER"
+            v-for="(t, index) in TRANSPORT_ORDER"
             :key="t"
             :to="`/transporte/${t}`"
-            class="relative inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full bg-surface-2 px-4 text-[15px] font-medium text-text no-underline transition duration-[120ms] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel motion-reduce:transition-none"
+            :class="
+              emptyFavs
+                ? [
+                    'flex min-h-[88px] flex-col items-start justify-between gap-2 rounded-card bg-surface-2 p-4 text-text no-underline transition duration-[120ms] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel motion-reduce:transition-none motion-reduce:active:scale-100',
+                    index === TRANSPORT_ORDER.length - 1 ? 'col-span-2' : '',
+                  ]
+                : 'relative inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full bg-surface-2 px-4 text-[15px] font-medium text-text no-underline transition duration-[120ms] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel motion-reduce:transition-none'
+            "
           >
             <component
               :is="TRANSPORT_ICON[t]"
-              :size="18"
+              :size="emptyFavs ? 28 : 18"
               :style="{ color: `var(--t-${t})` }"
               aria-hidden="true"
             />
-            {{ TRANSPORT_LABEL[t] }}
+            <span :class="emptyFavs ? 'text-headline' : ''">{{ TRANSPORT_LABEL[t] }}</span>
           </RouterLink>
         </nav>
       </div>

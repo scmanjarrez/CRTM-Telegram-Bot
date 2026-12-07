@@ -15,13 +15,14 @@ import PageHeader from '@/components/ui/PageHeader.vue'
 import PullToRefresh from '@/components/ui/PullToRefresh.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiCard from '@/components/ui/UiCard.vue'
+import UiMarquee from '@/components/ui/UiMarquee.vue'
 import { useAsync } from '@/composables/useAsync'
 import { useFavorites } from '@/composables/useFavorites'
 import { usePolling } from '@/composables/usePolling'
 import { useToast } from '@/composables/useToast'
 import { formatClock } from '@/lib/format'
 import { hasLines, isTransport, STOP_NOUN, TRANSPORT_LABEL } from '@/lib/transports'
-import { haptic, openLink } from '@/telegram'
+import { haptic, hasNativeBack, openLink } from '@/telegram'
 
 const POLL_INTERVAL_MS = 30_000
 
@@ -125,7 +126,7 @@ const mapMarkers = computed<
 
 const arrivalsErrorText = computed(() =>
   arrivals.error.value?.status === 502
-    ? 'Las llegadas no están disponibles ahora.'
+    ? 'No hemos podido consultar los tiempos ahora.'
     : 'No se pudieron actualizar las llegadas.',
 )
 
@@ -240,7 +241,7 @@ watch(
     <StateViews v-if="transport === null" kind="empty" message="Transporte no válido." />
 
     <template v-else>
-      <PageHeader mode="nav" back :title="transportLabel" @back="goBack" />
+      <PageHeader v-if="!hasNativeBack()" mode="nav" back :title="transportLabel" @back="goBack" />
 
       <SkeletonList v-if="stop.loading.value && !detail" :rows="3" />
 
@@ -318,7 +319,9 @@ watch(
                 <p v-if="fetchedAt" class="text-footnote text-hint px-1">
                   Actualizado a las {{ formatClock(fetchedAt) }}
                 </p>
-                <p v-else class="text-footnote text-hint px-1">Sin datos todavía</p>
+                <p v-else-if="!arrivals.error.value" class="text-footnote text-hint px-1">
+                  Sin datos todavía
+                </p>
               </div>
 
               <SkeletonList v-if="arrivals.loading.value && !arrivals.data.value" :rows="3" />
@@ -328,35 +331,53 @@ watch(
               <template v-else>
                 <div
                   v-if="arrivals.error.value"
-                  role="alert"
-                  class="flex flex-wrap items-center justify-between gap-2 px-1 text-sm text-danger"
+                  role="status"
+                  :class="
+                    nextArrival
+                      ? 'flex flex-wrap items-center justify-between gap-2 px-1 text-sm text-text'
+                      : 'flex flex-col items-center justify-center gap-3 px-1 py-4 text-center text-sm text-text'
+                  "
                 >
                   <span>{{ arrivalsErrorText }}</span>
-                  <UiButton variant="ghost" size="sm" @click="arrivals.run">Reintentar</UiButton>
+                  <UiButton
+                    v-if="nextArrival"
+                    variant="secondary"
+                    size="sm"
+                    class="!min-h-11"
+                    @click="arrivals.run"
+                  >
+                    Reintentar
+                  </UiButton>
+                  <UiButton v-else block variant="secondary" @click="arrivals.run">
+                    Reintentar
+                  </UiButton>
                 </div>
 
                 <template v-if="nextArrival">
                   <UiCard variant="panel" class="flex flex-col gap-3">
-                    <p class="text-footnote text-hint">Próximo</p>
                     <div class="flex items-center gap-3">
+                      <p class="text-footnote text-hint">Próximo</p>
+                      <CountdownTime
+                        v-if="fetchedAt"
+                        class="ml-auto shrink-0"
+                        :seconds="nextArrival.seconds"
+                        :fetched-at="fetchedAt"
+                        size="lg"
+                      />
+                    </div>
+                    <div class="flex min-w-0 items-center gap-3">
                       <LineBadge
                         :transport="transport"
                         :line="nextArrival.line"
                         size="lg"
                       />
-                      <p class="min-w-0 flex-1 truncate text-title text-text">
+                      <UiMarquee as="p" class="min-w-0 flex-1 text-title text-text">
                         {{ nextArrival.destination }}
-                      </p>
+                      </UiMarquee>
                     </div>
                     <p v-if="platformLabel(nextArrival)" class="text-footnote text-hint">
                       {{ platformLabel(nextArrival) }}
                     </p>
-                    <CountdownTime
-                      v-if="fetchedAt"
-                      :seconds="nextArrival.seconds"
-                      :fetched-at="fetchedAt"
-                      size="lg"
-                    />
                   </UiCard>
                 </template>
 

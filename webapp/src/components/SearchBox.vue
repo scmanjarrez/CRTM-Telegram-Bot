@@ -78,3 +78,12 @@ onBeforeUnmount(clearTimer)
     </button>
   </div>
 </template>
+
+<style scoped>
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+</style>

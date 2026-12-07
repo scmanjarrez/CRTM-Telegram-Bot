@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import type { ArrivalDto, Transport } from '@/api/types'
 import LineBadge from '@/components/LineBadge.vue'
 import CountdownTime from '@/components/ui/CountdownTime.vue'
+import UiMarquee from '@/components/ui/UiMarquee.vue'
 import { useCountdown } from '@/composables/useCountdown'
 
 const props = withDefaults(
@@ -43,12 +44,12 @@ const timeClass = computed<string>(() => (arriving.value ? 'text-success' : 'tex
   >
     <LineBadge v-if="!hideLine" :transport="transport" :line="arrival.line" size="lg" />
     <div class="min-w-0 flex-1">
-      <p v-if="hideLine" class="truncate font-semibold text-text">
+      <UiMarquee v-if="hideLine" as="p" class="font-semibold text-text">
         {{ platformLabel ?? 'Próximo tren' }}
-      </p>
+      </UiMarquee>
       <template v-else>
-        <p class="truncate font-semibold text-text">{{ arrival.destination }}</p>
-        <p v-if="platformLabel" class="truncate text-sm text-hint">{{ platformLabel }}</p>
+        <UiMarquee as="p" class="font-semibold text-text">{{ arrival.destination }}</UiMarquee>
+        <UiMarquee v-if="platformLabel" as="p" class="text-sm text-hint">{{ platformLabel }}</UiMarquee>
       </template>
     </div>
     <div class="shrink-0 text-right" :class="timeClass">

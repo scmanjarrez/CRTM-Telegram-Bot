@@ -45,14 +45,13 @@ const display = computed<Display>(() => {
         cells: [{ value: String(Math.floor(s / 60)), unit: 'min' }],
       }
     }
+    const hours = Math.floor(s / 3600)
+    const minutes = String(Math.floor((s % 3600) / 60)).padStart(2, '0')
     return {
       word: null,
       num: '',
       unit: '',
-      cells: [
-        { value: String(Math.floor(s / 3600)), unit: 'h' },
-        { value: String(Math.floor((s % 3600) / 60)).padStart(2, '0'), unit: 'min' },
-      ],
+      cells: [{ value: `${hours}:${minutes}`, unit: 'h' }],
     }
   }
   if (s < 3600) {

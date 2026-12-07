@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ChevronLeft } from "@lucide/vue";
+import UiMarquee from "@/components/ui/UiMarquee.vue";
 import { hasNativeBack } from "@/telegram";
 
 withDefaults(
@@ -51,9 +52,9 @@ const emit = defineEmits<{ back: [] }>();
           <ChevronLeft :size="24" aria-hidden="true" />
         </button>
       </div>
-      <h1 class="min-w-0 truncate text-center text-headline text-text">
+      <UiMarquee as="h1" class="text-center text-headline text-text">
         <slot name="title">{{ title }}</slot>
-      </h1>
+      </UiMarquee>
       <div class="flex h-[44px] w-[44px] items-center justify-center">
         <slot name="actions" />
       </div>

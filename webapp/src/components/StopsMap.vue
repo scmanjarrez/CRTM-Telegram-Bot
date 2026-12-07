@@ -117,23 +117,23 @@ function paintUser(): void {
   const brand = cssVar('--c-brand')
   layer.addLayer(
     l.circleMarker([loc.lat, loc.lon], {
-      radius: 14,
+      radius: 20,
       stroke: false,
       fillColor: brand,
-      fillOpacity: 0.2,
+      fillOpacity: 0.25,
       interactive: false,
     }),
   )
-  layer.addLayer(
-    l.circleMarker([loc.lat, loc.lon], {
-      radius: 7,
-      color: cssVar('--c-surface'),
-      weight: 2,
-      fillColor: brand,
-      fillOpacity: 1,
-      interactive: false,
-    }),
-  )
+  const dot = l.circleMarker([loc.lat, loc.lon], {
+    radius: 9,
+    color: '#ffffff',
+    weight: 3,
+    fillColor: brand,
+    fillOpacity: 1,
+    interactive: false,
+  })
+  layer.addLayer(dot)
+  dot.bringToFront()
 }
 
 function paintAll(): void {

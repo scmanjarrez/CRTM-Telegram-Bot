@@ -24,6 +24,7 @@ import ListGroup from "@/components/ui/ListGroup.vue";
 import ListRow from "@/components/ui/ListRow.vue";
 import PageHeader from "@/components/ui/PageHeader.vue";
 import UiCard from "@/components/ui/UiCard.vue";
+import UiMarquee from "@/components/ui/UiMarquee.vue";
 import { TRANSPORT_LABEL, hasLines, isTransport } from "@/lib/transports";
 
 const route = useRoute();
@@ -221,7 +222,7 @@ watch(
                 class="flex min-h-14 items-center gap-3 text-text no-underline"
               >
                 <LineBadge :transport="r.transport" :line="r.code" size="lg" />
-                <span class="min-w-0 flex-1 truncate font-semibold">{{ r.name }}</span>
+                <UiMarquee as="span" class="min-w-0 flex-1 font-semibold">{{ r.name }}</UiMarquee>
               </UiCard>
             </li>
           </ul>

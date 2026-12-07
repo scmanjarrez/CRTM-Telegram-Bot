@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
-import { ChevronRight, Star } from '@lucide/vue'
+import { Bike, ChevronRight, Star } from '@lucide/vue'
 import type { ArrivalDto, StationRefDto, Transport } from '@/api/types'
 import LineBadge from '@/components/LineBadge.vue'
 import CountdownTime from '@/components/ui/CountdownTime.vue'
+import UiMarquee from '@/components/ui/UiMarquee.vue'
 import { TRANSPORT_ICON, TRANSPORT_LABEL, stopPath } from '@/lib/transports'
 import { formatDistance } from '@/lib/format'
 
@@ -18,6 +19,8 @@ const props = withDefaults(
     flat?: boolean
     arrivals?: ArrivalDto[]
     fetchedAt?: string
+    bici?: { bikes: number; docks: number; total: number }
+    arrivalsUnavailable?: boolean
   }>(),
   { flat: false },
 )
@@ -33,12 +36,18 @@ const TRANSPORT_COLOR: Record<Transport, string> = {
   bicimad: 'var(--t-bicimad)',
 }
 
-const visibleLines = computed(() => (props.lines ?? []).slice(0, MAX_BADGES))
 const visibleArrivals = computed(() => (props.arrivals ?? []).slice(0, MAX_ARRIVALS))
+const remainingLines = computed(() => {
+  const shown = new Set(visibleArrivals.value.map((arrival) => arrival.line))
+  return (props.lines ?? []).filter((line) => !shown.has(line))
+})
+const visibleLines = computed(() => remainingLines.value.slice(0, MAX_BADGES))
 const arrivalsFetchedAt = computed(() => props.fetchedAt ?? new Date().toISOString())
-const hiddenCount = computed(() => Math.max(0, (props.lines ?? []).length - MAX_BADGES))
+const hiddenCount = computed(() => Math.max(0, remainingLines.value.length - MAX_BADGES))
 const title = computed(() => props.alias ?? props.item.name)
 const showRealName = computed(() => props.alias !== undefined && props.alias !== props.item.name)
+const bikesLabel = computed(() => (props.bici?.bikes === 1 ? 'bici' : 'bicis'))
+const docksLabel = computed(() => (props.bici?.docks === 1 ? 'anclaje libre' : 'anclajes libres'))
 
 const rowClass = computed(() =>
   props.flat ? 'active:bg-surface-2' : 'rounded-card bg-surface active:opacity-80',
@@ -64,15 +73,24 @@ const rowClass = computed(() =>
     </span>
 
     <div class="flex min-w-0 flex-1 flex-col gap-1">
-      <span class="flex items-center gap-1 truncate font-semibold text-text">
-        <span class="truncate">{{ title }}</span>
+      <span class="flex min-w-0 items-center gap-1 font-semibold text-text">
+        <UiMarquee class="min-w-0 flex-1">{{ title }}</UiMarquee>
         <Star
           v-if="favorite"
           class="size-3.5 shrink-0 fill-current text-warning"
           aria-label="Favorita"
         />
       </span>
-      <span v-if="showRealName" class="truncate text-sm text-hint">{{ item.name }}</span>
+      <span
+        v-if="item.transport === 'bicimad' && bici"
+        class="flex items-center gap-2 text-sm text-text"
+      >
+        <Bike class="size-4 shrink-0 text-hint" aria-hidden="true" />
+        <span>{{ bici.bikes }} {{ bikesLabel }}</span>
+        <span aria-hidden="true">·</span>
+        <span>{{ bici.docks }} {{ docksLabel }}</span>
+      </span>
+      <UiMarquee v-if="showRealName" class="text-sm text-hint">{{ item.name }}</UiMarquee>
       <span v-if="visibleLines.length > 0" class="flex flex-wrap items-center gap-1">
         <LineBadge
           v-for="line in visibleLines"
@@ -88,6 +106,12 @@ const rowClass = computed(() =>
           +{{ hiddenCount }}
         </span>
       </span>
+      <p
+        v-if="arrivalsUnavailable && visibleArrivals.length === 0 && item.transport !== 'bicimad'"
+        class="text-sm text-hint"
+      >
+        Sin tiempos ahora
+      </p>
       <ul
         v-if="visibleArrivals.length > 0"
         class="flex flex-col gap-1"
@@ -96,10 +120,10 @@ const rowClass = computed(() =>
         <li
           v-for="(arrival, index) in visibleArrivals"
           :key="index"
-          class="flex items-center gap-2"
+          class="flex items-center gap-3"
         >
           <LineBadge size="sm" :transport="item.transport" :line="arrival.line" />
-          <p class="min-w-0 flex-1 truncate text-sm text-text">{{ arrival.destination }}</p>
+          <UiMarquee as="p" class="min-w-0 flex-1 text-sm text-text">{{ arrival.destination }}</UiMarquee>
           <CountdownTime size="sm" :seconds="arrival.seconds" :fetched-at="arrivalsFetchedAt" />
         </li>
       </ul>

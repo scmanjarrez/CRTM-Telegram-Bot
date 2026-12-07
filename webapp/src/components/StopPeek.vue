@@ -4,6 +4,7 @@ import { RouterLink, useRouter } from 'vue-router'
 import type { NearbyStopDto } from '@/api/types'
 import LineBadge from '@/components/LineBadge.vue'
 import UiButton from '@/components/ui/UiButton.vue'
+import UiMarquee from '@/components/ui/UiMarquee.vue'
 import { TRANSPORT_ICON, TRANSPORT_LABEL, hasLines, stopPath } from '@/lib/transports'
 
 const props = defineProps<{
@@ -49,7 +50,7 @@ function openArrivals(): void {
         <component :is="TRANSPORT_ICON[transport]" class="size-5" aria-hidden="true" />
       </span>
       <div class="flex min-w-0 flex-1 flex-col">
-        <h2 class="truncate text-headline text-text">{{ ref.name }}</h2>
+        <UiMarquee as="h2" class="text-headline text-text">{{ ref.name }}</UiMarquee>
         <p class="text-footnote text-hint">
           {{ TRANSPORT_LABEL[transport] }} · {{ linesLabel }}
         </p>

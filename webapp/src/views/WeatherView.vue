@@ -147,7 +147,7 @@ function rangeStyle(day: WeatherSnapshotDto): Record<string, string> | null {
         <div class="flex min-w-0 flex-col gap-6">
           <!-- Próximas horas -->
           <div class="flex flex-col gap-2">
-            <h2 class="text-headline text-text">Próximas horas</h2>
+            <h2 class="text-title text-text">Próximas horas</h2>
             <p v-if="hours.length === 0" class="text-sm text-hint">Sin datos por horas.</p>
             <ul
               v-else
@@ -260,7 +260,7 @@ function rangeStyle(day: WeatherSnapshotDto): Record<string, string> | null {
             </ListRow>
           </ListGroup>
           <div v-else class="flex flex-col gap-2">
-            <h2 class="text-headline text-text">Próximos días</h2>
+            <h2 class="text-title text-text">Próximos días</h2>
             <p class="text-sm text-hint">Sin datos por días.</p>
           </div>
         </div>

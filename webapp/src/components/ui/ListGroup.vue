@@ -28,6 +28,8 @@ defineProps<{
   left: 16px;
   height: 0.5px;
   background-color: var(--color-separator);
+  z-index: 1;
+  pointer-events: none;
 }
 
 .list-group :deep(li) {

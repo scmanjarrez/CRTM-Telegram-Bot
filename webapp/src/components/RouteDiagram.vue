@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
 import type { RouteStopDto, Transport } from "@/api/types";
+import UiMarquee from "@/components/ui/UiMarquee.vue";
 import { lineColor } from "@/lib/lineColors";
 import { stopPath } from "@/lib/transports";
 
@@ -62,9 +63,9 @@ function isActive(id: number): boolean {
               : undefined
           "
         />
-        <span class="min-w-0 flex-1 truncate text-base font-medium">
+        <UiMarquee as="span" class="min-w-0 flex-1 text-base font-medium">
           {{ stop.name }}
-        </span>
+        </UiMarquee>
         <span class="shrink-0 text-[15px] tabular-nums text-hint">{{
           stop.id
         }}</span>

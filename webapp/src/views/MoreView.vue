@@ -49,7 +49,7 @@ const INFO_ITEMS: readonly MoreItem[] = [
   {
     to: "/ayuda",
     label: "Ayuda",
-    description: "Comandos y privacidad",
+    description: "Cómo usar la app y privacidad",
     icon: CircleHelp,
     tileClass: "bg-brand text-white",
   },

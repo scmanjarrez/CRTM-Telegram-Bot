@@ -4,6 +4,7 @@ import { LocateFixed, Search, SlidersHorizontal, X } from '@lucide/vue'
 import { api } from '@/api/client'
 import type {
   ArrivalDto,
+  BiciDto,
   NearbyDto,
   NearbyStopDto,
   StationRefDto,
@@ -28,12 +29,13 @@ import StopPeek from '@/components/StopPeek.vue'
 import StopsMap from '@/components/StopsMap.vue'
 import TransportChips from '@/components/TransportChips.vue'
 import UiButton from '@/components/ui/UiButton.vue'
+import UiMarquee from '@/components/ui/UiMarquee.vue'
 import { formatDistance } from '@/lib/format'
 import { TRANSPORT_COLOR, TRANSPORT_ICON, TRANSPORT_LABEL, TRANSPORT_ORDER } from '@/lib/transports'
 
 const DEBOUNCE_MS = 300
 const SEARCH_DEBOUNCE_MS = 250
-const ARRIVALS_STOPS = 3
+const ARRIVALS_BICI_STOPS = 2
 const ARRIVALS_CONCURRENCY = 2
 const ARRIVALS_PER_STOP = 2
 const MIN_QUERY_LENGTH = 2
@@ -147,13 +149,20 @@ onMounted(() => {
 const stops = computed<NearbyStopDto[]>(() => nearby.data.value?.stops ?? [])
 const canExpand = computed(() => radius.value < RADII[RADII.length - 1])
 
-// Llegadas de las 3 paradas más cercanas (sin bicimad). Clave: transport:stationId.
+// Llegadas de la parada más cercana de cada transporte (BiciMAD: 2). Clave: transport:stationId.
 interface StopArrivals {
   rows: ArrivalDto[]
   fetchedAt: string
+  bici?: BiciDto
 }
 const arrivalsByKey = ref<Record<string, StopArrivals>>({})
+// Paradas cuya petición falló o no trajo llegadas (no BiciMAD).
+const arrivalsUnavailable = ref<Record<string, true>>({})
 let arrivalsSeq = 0
+
+function isUnavailable(station: StationRefDto): boolean {
+  return arrivalsUnavailable.value[stopId(station)] === true
+}
 
 // Como nextArrivals de Home: sin estimación al final, una por line+destination, máx. 2.
 function nextArrivals(rows: ArrivalDto[]): ArrivalDto[] {
@@ -177,21 +186,43 @@ function nextArrivals(rows: ArrivalDto[]): ArrivalDto[] {
 async function loadArrivals(list: NearbyStopDto[]): Promise<void> {
   const seq = ++arrivalsSeq
   arrivalsByKey.value = {}
-  const queue = list
-    .filter((stop) => stop.ref.transport !== 'bicimad')
-    .slice(0, ARRIVALS_STOPS)
+  arrivalsUnavailable.value = {}
+  // Parada más cercana de cada transporte presente (BiciMAD: hasta ARRIVALS_BICI_STOPS).
+  const sorted = [...list].sort((a, b) => a.distanceM - b.distanceM)
+  const perTransport = new Map<Transport, number>()
+  const queue: NearbyStopDto[] = []
+  for (const stop of sorted) {
+    const transport = stop.ref.transport
+    const limit = transport === 'bicimad' ? ARRIVALS_BICI_STOPS : 1
+    const count = perTransport.get(transport) ?? 0
+    if (count >= limit) continue
+    perTransport.set(transport, count + 1)
+    queue.push(stop)
+  }
   const worker = async (): Promise<void> => {
     let next = queue.shift()
     while (next !== undefined) {
+      const key = stopId(next.ref)
       try {
         const res = await api.arrivals(next.ref.transport, next.ref.stationId)
         if (seq !== arrivalsSeq) return
+        const rows = nextArrivals(res.arrivals)
         arrivalsByKey.value = {
           ...arrivalsByKey.value,
-          [stopId(next.ref)]: { rows: nextArrivals(res.arrivals), fetchedAt: res.fetchedAt },
+          [key]: {
+            rows,
+            fetchedAt: res.fetchedAt,
+            bici: res.bici ?? undefined,
+          },
+        }
+        if (rows.length === 0 && next.ref.transport !== 'bicimad') {
+          arrivalsUnavailable.value = { ...arrivalsUnavailable.value, [key]: true }
         }
       } catch {
-        // Error silencioso: la fila queda sin llegadas.
+        // Error silencioso: la fila muestra "Sin tiempos ahora".
+        if (seq === arrivalsSeq) {
+          arrivalsUnavailable.value = { ...arrivalsUnavailable.value, [key]: true }
+        }
       }
       next = queue.shift()
     }
@@ -211,6 +242,7 @@ watch(
     if (data === null) {
       arrivalsSeq += 1
       arrivalsByKey.value = {}
+      arrivalsUnavailable.value = {}
       return
     }
     if (sheetState.value === 'peek') sheetState.value = 'half'
@@ -399,7 +431,7 @@ onBeforeUnmount(() => {
       <button
         v-if="showZoneButton"
         type="button"
-        class="absolute left-1/2 z-[1100] flex min-h-11 -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-surface px-4 text-sm font-semibold text-text shadow-float bottom-[var(--float-bottom)] transition duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand motion-reduce:transition-none lg:bottom-6"
+        class="max-lg:fixed lg:absolute left-1/2 z-[1100] flex min-h-11 -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-surface px-4 text-sm font-semibold text-text shadow-float bottom-[var(--float-bottom)] transition duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand motion-reduce:transition-none lg:bottom-6"
         :style="floatStyle"
         @click="searchZone"
       >
@@ -409,7 +441,7 @@ onBeforeUnmount(() => {
 
       <button
         type="button"
-        class="absolute right-3 z-[1100] flex size-11 items-center justify-center rounded-full bg-surface text-text shadow-float bottom-[var(--float-bottom)] transition duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-60 motion-reduce:transition-none lg:bottom-6"
+        class="max-lg:fixed lg:absolute right-3 z-[1100] flex size-11 items-center justify-center rounded-full bg-surface text-text shadow-float bottom-[var(--float-bottom)] transition duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-60 motion-reduce:transition-none lg:bottom-6"
         :style="floatStyle"
         aria-label="Usar mi ubicación"
         title="Usar mi ubicación"
@@ -487,7 +519,7 @@ onBeforeUnmount(() => {
                     aria-hidden="true"
                   />
                   <span class="flex min-w-0 flex-col">
-                    <span class="truncate font-semibold">{{ station.name }}</span>
+                    <UiMarquee as="span" class="font-semibold">{{ station.name }}</UiMarquee>
                     <span class="text-xs text-hint">{{ TRANSPORT_LABEL[station.transport] }}</span>
                   </span>
                 </button>
@@ -578,7 +610,7 @@ onBeforeUnmount(() => {
           </div>
         </template>
 
-        <div class="flex flex-col gap-4 pb-4 safe-bottom">
+        <div class="flex flex-col gap-4 pb-4 max-lg:pb-[calc(var(--nav-h)+1rem)]">
           <StopPeek v-if="peekStop" :key="stopId(peekStop.ref)" :stop="peekStop" />
 
           <div v-if="point === null" class="flex flex-col gap-3 px-1">
@@ -633,6 +665,8 @@ onBeforeUnmount(() => {
                   :distance-m="stop.distanceM"
                   :arrivals="arrivalsOf(stop.ref)?.rows"
                   :fetched-at="arrivalsOf(stop.ref)?.fetchedAt"
+                  :bici="arrivalsOf(stop.ref)?.bici"
+                  :arrivals-unavailable="isUnavailable(stop.ref)"
                   :class="[
                     'transition duration-200 ease-out',
                     selectedId === stopId(stop.ref) ? 'bg-brand-soft' : '',

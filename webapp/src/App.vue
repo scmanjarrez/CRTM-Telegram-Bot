@@ -1,13 +1,20 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter, RouterLink, RouterView } from "vue-router";
 import { TrainFront } from "@lucide/vue";
 import { TABS, type TabDef } from "@/router";
 import { haptic, setBackButton } from "@/telegram";
 import UiToast from "@/components/ui/UiToast.vue";
+import { useToast } from "@/composables/useToast";
 
 const route = useRoute();
 const router = useRouter();
+const toast = useToast();
+
+watch(
+  () => route.path,
+  () => toast.dismiss(),
+);
 
 const showTabs = computed<boolean>(() => !route.meta.fullscreen);
 const mainEl = ref<HTMLElement | null>(null);
@@ -53,7 +60,45 @@ watch(
   { immediate: true },
 );
 
+// Teclado virtual abierto: la barra inferior tapa los resultados en Android.
+const keyboardOpen = ref(false);
+let keyboardCloseTimer: ReturnType<typeof setTimeout> | undefined;
+
+function isTextField(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
+  return (
+    target.tagName === "INPUT" ||
+    target.tagName === "TEXTAREA" ||
+    target.isContentEditable
+  );
+}
+
+function onFocusIn(event: FocusEvent): void {
+  if (isTextField(event.target)) {
+    clearTimeout(keyboardCloseTimer);
+    keyboardOpen.value = true;
+  }
+}
+
+function onFocusOut(): void {
+  // Pequeña espera para no parpadear al pasar de un input a otro.
+  clearTimeout(keyboardCloseTimer);
+  keyboardCloseTimer = setTimeout(() => {
+    keyboardOpen.value = false;
+  }, 100);
+}
+
+onMounted(() => {
+  document.addEventListener("focusin", onFocusIn);
+  document.addEventListener("focusout", onFocusOut);
+});
+
 onBeforeUnmount(() => {
+  document.removeEventListener("focusin", onFocusIn);
+  document.removeEventListener("focusout", onFocusOut);
+  clearTimeout(keyboardCloseTimer);
   releaseBackButton?.();
   setBackButton(false);
 });
@@ -111,8 +156,9 @@ onBeforeUnmount(() => {
     <!-- Móvil/tablet (<lg): barra inferior plana a ancho completo -->
     <nav
       v-if="showTabs"
+      v-show="!keyboardOpen"
       aria-label="Navegación principal"
-      class="fixed inset-x-4 z-50 flex h-[60px] items-center justify-around gap-1 rounded-full border-[0.5px] border-separator bg-surface p-1 shadow-float backdrop-blur-xl supports-[backdrop-filter]:bg-material lg:hidden"
+      class="fixed inset-x-4 z-50 flex h-[60px] items-center gap-1 rounded-full border-[0.5px] border-separator bg-surface p-1 shadow-float backdrop-blur-xl supports-[backdrop-filter]:bg-material lg:hidden"
       style="bottom: calc(env(safe-area-inset-bottom) + 12px)"
     >
       <RouterLink
@@ -120,19 +166,18 @@ onBeforeUnmount(() => {
         :key="tab.id"
         :to="tab.path"
         :aria-current="isActive(tab) ? 'page' : undefined"
-        class="flex h-12 min-w-0 items-center justify-center rounded-full transition-all duration-200 active:opacity-80 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+        class="flex h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full transition-colors duration-200 active:opacity-80 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
         :class="
           isActive(tab)
-            ? 'gap-2 bg-brand-pastel px-4 text-on-brand-pastel'
-            : 'size-12 text-hint'
+            ? 'bg-brand-pastel text-on-brand-pastel'
+            : 'text-hint'
         "
         @click="onTabClick(tab)"
       >
-        <component :is="tab.icon" :size="22" :stroke-width="2" aria-hidden="true" />
-        <span
-          :class="isActive(tab) ? 'truncate text-[13px] font-semibold' : 'sr-only'"
-          >{{ tab.label }}</span
-        >
+        <component :is="tab.icon" :size="20" :stroke-width="2" aria-hidden="true" />
+        <span class="max-w-full truncate text-[11px] font-semibold leading-none">{{
+          tab.label
+        }}</span>
       </RouterLink>
     </nav>
 

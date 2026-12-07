@@ -12,6 +12,7 @@ import type { MapMarker } from "@/components/MiniMap.vue";
 import RouteDiagram from "@/components/RouteDiagram.vue";
 import UiButton from "@/components/ui/UiButton.vue";
 import UiCard from "@/components/ui/UiCard.vue";
+import UiMarquee from "@/components/ui/UiMarquee.vue";
 import PageHeader from "@/components/ui/PageHeader.vue";
 import SegmentedControl from "@/components/ui/SegmentedControl.vue";
 import { isTransport, stopPath } from "@/lib/transports";
@@ -221,9 +222,9 @@ function goBack(): void {
             padding="sm"
             class="flex items-center justify-between gap-3"
           >
-            <span class="min-w-0 truncate text-sm font-semibold text-text">
+            <UiMarquee as="span" class="min-w-0 flex-1 text-sm font-semibold text-text">
               {{ selectedStop.name }}
-            </span>
+            </UiMarquee>
             <UiButton size="sm" class="shrink-0" @click="openStop(String(selectedStop.id))">
               Ver parada
             </UiButton>
