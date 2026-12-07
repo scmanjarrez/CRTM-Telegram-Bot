@@ -32,12 +32,24 @@ interface Display {
   cells: Cell[] | null
 }
 
+// Hora de llegada absoluta, calculada una sola vez desde fetchedAt + seconds.
+const arrivalClock = computed<string | null>(() => {
+  if (props.seconds === null) return null
+  const t = Date.parse(props.fetchedAt)
+  if (Number.isNaN(t)) return null
+  return new Date(t + props.seconds * 1000).toLocaleTimeString('es-ES', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  })
+})
+
 const display = computed<Display>(() => {
   const s = remaining.value
   if (s === null) return { word: 'Sin estimación', num: '', unit: '', cells: null }
   if (s <= 60) return { word: 'Llegando', num: '', unit: '', cells: null }
-  if (props.size === 'lg') {
-    if (s < 3600) {
+  if (s < 3600) {
+    if (props.size === 'lg') {
       return {
         word: null,
         num: '',
@@ -45,21 +57,27 @@ const display = computed<Display>(() => {
         cells: [{ value: String(Math.floor(s / 60)), unit: 'min' }],
       }
     }
-    const hours = Math.floor(s / 3600)
-    const minutes = String(Math.floor((s % 3600) / 60)).padStart(2, '0')
-    return {
-      word: null,
-      num: '',
-      unit: '',
-      cells: [{ value: `${hours}:${minutes}`, unit: 'h' }],
-    }
-  }
-  if (s < 3600) {
     return { word: null, num: String(Math.floor(s / 60)), unit: 'min', cells: null }
   }
-  const hours = Math.floor(s / 3600)
-  const minutes = String(Math.floor((s % 3600) / 60)).padStart(2, '0')
-  return { word: null, num: `${hours}:${minutes}`, unit: 'h', cells: null }
+  if (s < 7200) {
+    const hours = Math.floor(s / 3600)
+    const minutes = String(Math.floor((s % 3600) / 60)).padStart(2, '0')
+    const label = `${hours} h ${minutes}`
+    if (props.size === 'lg') {
+      return { word: null, num: '', unit: '', cells: [{ value: label, unit: 'min' }] }
+    }
+    return { word: null, num: label, unit: 'min', cells: null }
+  }
+  if (arrivalClock.value === null) return { word: 'Sin estimación', num: '', unit: '', cells: null }
+  if (props.size === 'lg') {
+    return {
+      word: `a las ${arrivalClock.value}`,
+      num: '',
+      unit: '',
+      cells: [{ value: arrivalClock.value, unit: 'hora de llegada' }],
+    }
+  }
+  return { word: `a las ${arrivalClock.value}`, num: '', unit: '', cells: null }
 })
 
 const text = computed<string>(() => {

@@ -58,7 +58,7 @@ let userLayer: Leaflet.LayerGroup | null = null
 let themeObserver: MutationObserver | null = null
 
 const notice = computed<string | null>(() => {
-  if (needsZoom.value) return 'Acerca el mapa para ver paradas de bus'
+  if (needsZoom.value) return 'Acerca el mapa para ver más paradas de bus'
   if (truncated.value) return 'Hay más paradas: acerca el mapa'
   return null
 })

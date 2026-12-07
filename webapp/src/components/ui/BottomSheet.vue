@@ -71,6 +71,11 @@ const heightStyle = computed(() => {
 function onPointerDown(e: PointerEvent): void {
   if (desktop.value || e.button !== 0) return;
   const zone = e.currentTarget as HTMLElement;
+  // Los controles interactivos de la cabecera (p. ej. leyenda de Cerca) no deben iniciar arrastre ni alternar la hoja.
+  const control = (e.target as HTMLElement).closest(
+    "button, a, input, select, textarea, [data-no-drag]",
+  );
+  if (control && control !== zone) return;
   zone.setPointerCapture(e.pointerId);
   startY = e.clientY;
   lastY = e.clientY;

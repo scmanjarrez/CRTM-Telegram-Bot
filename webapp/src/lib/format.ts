@@ -4,7 +4,7 @@ export function formatSeconds(s: number | null): string {
   if (s < 3600) return `${Math.floor(s / 60)} min`
   const hours = Math.floor(s / 3600)
   const minutes = Math.floor((s % 3600) / 60)
-  return `${hours}:${String(minutes).padStart(2, '0')} h`
+  return `${hours} h ${String(minutes).padStart(2, '0')} min`
 }
 
 export function formatDistance(m: number): string {

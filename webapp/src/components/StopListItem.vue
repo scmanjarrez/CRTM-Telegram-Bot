@@ -124,16 +124,16 @@ const rowClass = computed(() =>
         >
           <LineBadge size="sm" :transport="item.transport" :line="arrival.line" />
           <UiMarquee as="p" class="min-w-0 flex-1 text-sm text-text">{{ arrival.destination }}</UiMarquee>
-          <CountdownTime size="sm" :seconds="arrival.seconds" :fetched-at="arrivalsFetchedAt" />
+          <CountdownTime size="md" :seconds="arrival.seconds" :fetched-at="arrivalsFetchedAt" />
         </li>
       </ul>
     </div>
 
     <span
       v-if="distanceM !== undefined"
-      class="shrink-0 text-lg font-semibold tabular-nums text-hint"
+      class="shrink-0 text-sm font-medium tabular-nums text-hint"
     >
-      {{ formatDistance(distanceM) }}
+      a {{ formatDistance(distanceM) }}
     </span>
     <ChevronRight
       v-else

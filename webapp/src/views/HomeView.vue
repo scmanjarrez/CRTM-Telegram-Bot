@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch, type Component } from "vue";
-import { RouterLink, useRouter } from "vue-router";
+import { RouterLink } from "vue-router";
 import {
   ChevronRight,
   Cloud,
   MapPin,
-  Search,
   Star,
   Trash2,
 } from "@lucide/vue";
@@ -17,7 +16,6 @@ import StateViews from "@/components/StateViews.vue";
 import PageHeader from "@/components/ui/PageHeader.vue";
 import PullToRefresh from "@/components/ui/PullToRefresh.vue";
 import CountdownTime from "@/components/ui/CountdownTime.vue";
-import UiButton from "@/components/ui/UiButton.vue";
 import UiCard from "@/components/ui/UiCard.vue";
 import UiMarquee from "@/components/ui/UiMarquee.vue";
 import { useAsync } from "@/composables/useAsync";
@@ -44,7 +42,6 @@ interface CardState {
   fetchedAt: string | null;
 }
 
-const router = useRouter();
 const me = useAsync(() => api.me());
 const weather = useAsync(() => api.weather());
 const favs = useFavorites();
@@ -274,10 +271,6 @@ async function removeFav(fav: FavoriteDto): Promise<void> {
   }
 }
 
-function goSearch(): void {
-  void router.push("/buscar");
-}
-
 usePolling(refreshArrivals, POLL_MS);
 
 onMounted(() => {
@@ -342,16 +335,12 @@ onMounted(() => {
             @retry="retryFavorites"
           />
 
-          <UiCard v-else-if="favs.favorites.value.length === 0" variant="panel" class="flex flex-col items-start gap-3">
-            <Star :size="28" class="text-hint" aria-hidden="true" />
-            <p class="text-headline text-text">Aún no tienes favoritos</p>
-            <p class="text-sm text-hint">Marca ⭐ en una parada para verla aquí</p>
-            <UiButton variant="secondary" @click="goSearch">
-              <template #icon>
-                <Search :size="18" aria-hidden="true" />
-              </template>
-              Buscar paradas
-            </UiButton>
+          <UiCard v-else-if="favs.favorites.value.length === 0" variant="panel" class="flex flex-row items-center gap-3">
+            <Star :size="24" class="shrink-0 text-hint" aria-hidden="true" />
+            <div>
+              <p class="text-headline text-text">Aún no tienes favoritos</p>
+              <p class="text-sm text-hint">Marca ⭐ en una parada para verla aquí</p>
+            </div>
           </UiCard>
 
           <UiCard v-else padding="none" class="overflow-hidden">

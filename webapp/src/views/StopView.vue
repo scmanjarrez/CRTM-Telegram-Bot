@@ -89,6 +89,14 @@ const sortedArrivals = computed<ArrivalDto[]>(() =>
 )
 // Próxima llegada (panel destacado) y resto (lista).
 const nextArrival = computed<ArrivalDto | null>(() => sortedArrivals.value[0] ?? null)
+// Esperas de 2 h o más no son una llegada inminente: se etiquetan como servicio.
+const heroLabel = computed(() =>
+  nextArrival.value?.seconds !== null &&
+  nextArrival.value?.seconds !== undefined &&
+  nextArrival.value.seconds >= 7200
+    ? 'Próximo servicio'
+    : 'Próximo',
+)
 const otherArrivals = computed<ArrivalDto[]>(() => sortedArrivals.value.slice(1))
 
 function platformLabel(arrival: ArrivalDto): string | undefined {
@@ -356,7 +364,7 @@ watch(
                 <template v-if="nextArrival">
                   <UiCard variant="panel" class="flex flex-col gap-3">
                     <div class="flex items-center gap-3">
-                      <p class="text-footnote text-hint">Próximo</p>
+                      <p class="text-footnote text-hint">{{ heroLabel }}</p>
                       <CountdownTime
                         v-if="fetchedAt"
                         class="ml-auto shrink-0"

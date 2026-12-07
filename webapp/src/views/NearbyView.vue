@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, toRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRef, watch } from 'vue'
 import { LocateFixed, Search, SlidersHorizontal, X } from '@lucide/vue'
 import { api } from '@/api/client'
 import type {
@@ -391,12 +391,31 @@ function pickFirst(): void {
   if (first !== undefined) void pickStop(first)
 }
 
+// Leyenda como filtro: tocar un transporte deja solo ese; tocar el único activo restaura todos.
+function focusTransport(t: Transport): void {
+  if (transports.value.length === 1 && transports.value[0] === t) {
+    transports.value = [...TRANSPORT_ORDER]
+    return
+  }
+  transports.value = [t]
+}
+
+function isFocusedTransport(t: Transport): boolean {
+  return transports.value.length === 1 && transports.value.includes(t)
+}
+
 // Tocar un marcador: centra el mapa, resalta la parada y abre StopPeek en la hoja.
 function onSelectStop(stop: NearbyStopDto): void {
   selectedId.value = stopId(stop.ref)
   peekStop.value = stop
   if (sheetState.value === 'peek') sheetState.value = 'half'
   mapRef.value?.flyTo(stop.lat, stop.lon)
+  void nextTick(() =>
+    document.getElementById(stopId(stop.ref))?.scrollIntoView({
+      block: 'nearest',
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    }),
+  )
 }
 
 onBeforeUnmount(() => {
@@ -595,10 +614,16 @@ onBeforeUnmount(() => {
             class="flex gap-3 overflow-x-auto px-4 pb-2"
             aria-label="Leyenda de transportes"
           >
-            <span
+            <button
               v-for="t in legendTransports"
               :key="t"
-              class="flex shrink-0 items-center gap-1.5 text-sm font-semibold text-hint"
+              type="button"
+              :aria-pressed="isFocusedTransport(t)"
+              :class="[
+                'flex min-h-11 shrink-0 items-center gap-1.5 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-brand',
+                isFocusedTransport(t) ? 'rounded-full bg-surface-2 px-3 text-text' : 'px-1 text-hint',
+              ]"
+              @click="focusTransport(t)"
             >
               <span
                 class="size-2.5 rounded-sm"
@@ -606,7 +631,7 @@ onBeforeUnmount(() => {
                 aria-hidden="true"
               />
               {{ TRANSPORT_LABEL[t] }}
-            </span>
+            </button>
           </div>
         </template>
 
