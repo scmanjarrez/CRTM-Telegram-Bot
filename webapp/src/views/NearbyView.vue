@@ -27,7 +27,6 @@ import StateViews from '@/components/StateViews.vue'
 import StopListItem from '@/components/StopListItem.vue'
 import StopPeek from '@/components/StopPeek.vue'
 import StopsMap from '@/components/StopsMap.vue'
-import TransportChips from '@/components/TransportChips.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiMarquee from '@/components/ui/UiMarquee.vue'
 import { formatDistance } from '@/lib/format'
@@ -92,6 +91,8 @@ const mapCenter = ref<GeoCoords>(INITIAL_CENTER)
 const mapRef = ref<InstanceType<typeof StopsMap> | null>(null)
 // Parada tocada en el mapa: se muestra en StopPeek sobre la lista.
 const peekStop = ref<NearbyStopDto | null>(null)
+// Cuerpo de la hoja: su padre es el contenedor con scroll (BottomSheet).
+const listEl = ref<HTMLElement | null>(null)
 
 const radius = toRef(nearbyState, 'radius')
 const transports = toRef(nearbyState, 'transports')
@@ -279,7 +280,11 @@ const sheetTitle = computed(() => {
   const label = originLabel(current.origin)
   if (nearby.data.value === null) return `Paradas cerca de ${label}`
   const count = stops.value.length
-  return `${count} ${count === 1 ? 'parada' : 'paradas'} cerca de ${label}`
+  const noun = count === 1 ? 'parada' : 'paradas'
+  if (transports.value.length === 1) {
+    return `${count} ${noun} de ${TRANSPORT_LABEL[transports.value[0]]} cerca de ${label}`
+  }
+  return `${count} ${noun} cerca de ${label}`
 })
 
 function setPoint(lat: number, lon: number, origin: Origin): void {
@@ -399,9 +404,10 @@ function pickFirst(): void {
 function focusTransport(t: Transport): void {
   if (transports.value.length === 1 && transports.value[0] === t) {
     transports.value = [...TRANSPORT_ORDER]
-    return
+  } else {
+    transports.value = [t]
   }
-  transports.value = [t]
+  listEl.value?.parentElement?.scrollTo({ top: 0, behavior: 'auto' })
 }
 
 function isFocusedTransport(t: Transport): boolean {
@@ -510,7 +516,7 @@ onBeforeUnmount(() => {
             <button
               type="button"
               class="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-2 text-text outline-none focus-visible:ring-2 focus-visible:ring-brand lg:hidden"
-              aria-label="Mostrar filtros"
+              aria-label="Radio de búsqueda"
               aria-controls="nearby-filters"
               :aria-expanded="filtersOpen"
               @click="filtersOpen = !filtersOpen"
@@ -592,7 +598,6 @@ onBeforeUnmount(() => {
               aria-label="Radio de búsqueda"
               class="w-full"
             />
-            <TransportChips v-model="transports" multiple />
           </div>
         </div>
       </div>
@@ -639,7 +644,10 @@ onBeforeUnmount(() => {
           </div>
         </template>
 
-        <div class="flex flex-col gap-4 pb-4 max-lg:pb-[calc(var(--nav-h)+1rem)]">
+        <div
+          ref="listEl"
+          class="flex flex-col gap-4 pb-4 max-lg:pb-[calc(var(--nav-h)+1rem)]"
+        >
           <StopPeek v-if="peekStop" :key="stopId(peekStop.ref)" :stop="peekStop" />
 
           <div v-if="point === null" class="flex flex-col gap-3 px-1">
@@ -708,6 +716,16 @@ onBeforeUnmount(() => {
 
           <p class="text-xs text-hint">
             Tu ubicación y el punto elegido solo se usan para buscar; no se guardan.
+          </p>
+          <p class="text-xs text-hint">
+            Mapa © colaboradores de
+            <a
+              href="https://www.openstreetmap.org/copyright"
+              target="_blank"
+              rel="noopener"
+              class="underline"
+              >OpenStreetMap</a
+            >
           </p>
         </div>
       </BottomSheet>

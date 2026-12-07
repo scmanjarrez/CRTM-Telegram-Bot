@@ -74,7 +74,7 @@ const rowClass = computed(() =>
 
     <div class="flex min-w-0 flex-1 flex-col gap-1">
       <span class="flex min-w-0 items-center gap-1 font-semibold text-text">
-        <UiMarquee class="min-w-0 flex-1">{{ title }}</UiMarquee>
+        <span class="min-w-0 flex-1 line-clamp-2 break-words">{{ title }}</span>
         <Star
           v-if="favorite"
           class="size-3.5 shrink-0 fill-current text-warning"
@@ -90,7 +90,7 @@ const rowClass = computed(() =>
         <span aria-hidden="true">·</span>
         <span>{{ bici.docks }} {{ docksLabel }}</span>
       </span>
-      <UiMarquee v-if="showRealName" class="text-sm text-hint">{{ item.name }}</UiMarquee>
+      <span v-if="showRealName" class="line-clamp-1 text-sm text-hint">{{ item.name }}</span>
       <span v-if="visibleLines.length > 0" class="flex flex-wrap items-center gap-1">
         <LineBadge
           v-for="line in visibleLines"

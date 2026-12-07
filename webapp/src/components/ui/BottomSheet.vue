@@ -149,6 +149,26 @@ function onKeydown(e: KeyboardEvent): void {
   }
 }
 
+// Deslizar hacia arriba sobre el contenido en peek expande la hoja (atajo; el asa sigue siendo el arrastre completo).
+const BODY_EXPAND_PX = 24;
+let touchStartY = 0;
+let bodyExpanded = false;
+
+function onBodyTouchStart(e: TouchEvent): void {
+  if (desktop.value || props.modelValue !== "peek") return;
+  touchStartY = e.touches[0]?.clientY ?? 0;
+  bodyExpanded = false;
+}
+
+function onBodyTouchMove(e: TouchEvent): void {
+  if (desktop.value || props.modelValue !== "peek" || bodyExpanded) return;
+  const y = e.touches[0]?.clientY ?? touchStartY;
+  if (touchStartY - y > BODY_EXPAND_PX) {
+    bodyExpanded = true;
+    emit("update:modelValue", "half");
+  }
+}
+
 function onQueryChange(e: MediaQueryListEvent): void {
   desktop.value = e.matches;
   dragging.value = false;
@@ -193,7 +213,11 @@ onBeforeUnmount(() => {
       </div>
       <slot name="header" />
     </div>
-    <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">
+    <div
+      class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4"
+      @touchstart.passive="onBodyTouchStart"
+      @touchmove.passive="onBodyTouchMove"
+    >
       <slot />
     </div>
   </div>

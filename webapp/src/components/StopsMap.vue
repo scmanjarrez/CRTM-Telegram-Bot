@@ -62,6 +62,42 @@ const notice = computed<string | null>(() => {
   if (truncated.value) return 'Hay más paradas: acerca el mapa'
   return null
 })
+const noticeVisible = ref(false)
+let noticeTimer: ReturnType<typeof setTimeout> | null = null
+
+watch(
+  notice,
+  (text) => {
+    if (noticeTimer !== null) {
+      clearTimeout(noticeTimer)
+      noticeTimer = null
+    }
+    noticeVisible.value = text !== null
+    if (text === null) return
+    noticeTimer = setTimeout(() => {
+      noticeVisible.value = false
+      noticeTimer = null
+    }, 5000)
+  },
+  { immediate: true },
+)
+
+watch(
+  () => props.transports,
+  () => {
+    if (notice.value === null) return
+    if (noticeTimer !== null) {
+      clearTimeout(noticeTimer)
+      noticeTimer = null
+    }
+    noticeVisible.value = true
+    noticeTimer = setTimeout(() => {
+      noticeVisible.value = false
+      noticeTimer = null
+    }, 5000)
+  },
+  { deep: true },
+)
 
 function cssVar(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
@@ -98,11 +134,20 @@ function paintStops(): void {
       fillColor: colorOf(stop.ref.transport),
       fillOpacity: 0.9,
     })
-    marker.on('click', (e: Leaflet.LeafletMouseEvent) => {
+    const onClick = (e: Leaflet.LeafletMouseEvent): void => {
       l.DomEvent.stopPropagation(e)
       emit('select', stop)
-    })
+    }
+    marker.on('click', onClick)
     layer.addLayer(marker)
+    const hit = l.circleMarker([stop.lat, stop.lon], {
+      radius: 22,
+      stroke: false,
+      fillOpacity: 0,
+      interactive: true,
+    })
+    hit.on('click', onClick)
+    layer.addLayer(hit)
   }
 }
 
@@ -201,6 +246,10 @@ function recenter(): void {
 defineExpose({ recenter, flyTo })
 
 onBeforeUnmount(() => {
+  if (noticeTimer !== null) {
+    clearTimeout(noticeTimer)
+    noticeTimer = null
+  }
   themeObserver?.disconnect()
   themeObserver = null
   stopLayer = null
@@ -219,7 +268,7 @@ onBeforeUnmount(() => {
       Mapa no disponible
     </p>
     <p
-      v-show="notice !== null && !failed"
+      v-show="noticeVisible && notice !== null && !failed"
       role="status"
       :class="[
         'pointer-events-none absolute left-1/2 z-[500] -translate-x-1/2 rounded-full bg-surface px-3 py-1.5 whitespace-nowrap text-footnote shadow-float',
