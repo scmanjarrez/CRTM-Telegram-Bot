@@ -5,7 +5,7 @@ import {
   ChevronRight,
   Cloud,
   MapPin,
-  Star,
+  Search,
   Trash2,
 } from "@lucide/vue";
 import { api } from "@/api/client";
@@ -27,6 +27,7 @@ import {
   TRANSPORT_ORDER,
   stopPath,
 } from "@/lib/transports";
+import { prettifyName } from "@/lib/format";
 import { weatherIconFor } from "@/lib/weatherIcons";
 import { haptic } from "@/telegram";
 
@@ -36,7 +37,7 @@ const POLL_MS = 30_000;
 const LOAD_TIMEOUT_MS = 8_000;
 
 interface CardState {
-  status: "loading" | "ok" | "error";
+  status: "loading" | "ok" | "stale" | "error";
   rows: ArrivalDto[];
   fetchedAt: string | null;
 }
@@ -185,7 +186,12 @@ async function loadOne(fav: FavoriteDto): Promise<void> {
       fetchedAt: res.fetchedAt,
     };
   } catch {
-    cards.value[key] = { status: "error", rows: [], fetchedAt: null };
+    const prev = cards.value[key];
+    if (prev && (prev.status === "ok" || prev.status === "stale") && prev.rows.length > 0) {
+      cards.value[key] = { status: "stale", rows: prev.rows, fetchedAt: prev.fetchedAt };
+    } else {
+      cards.value[key] = { status: "error", rows: [], fetchedAt: null };
+    }
   }
 }
 
@@ -229,6 +235,12 @@ watch(
   },
 );
 
+// Blur antes de alternar: el `change` del input de nombre guarda al pulsar "Listo".
+function toggleEditing(): void {
+  (document.activeElement as HTMLElement | null)?.blur();
+  editing.value = !editing.value;
+}
+
 function blurOnEnter(event: Event): void {
   (event.target as HTMLInputElement).blur();
 }
@@ -263,6 +275,7 @@ async function removeFav(fav: FavoriteDto): Promise<void> {
     toast.show({
       message: "Quitado de favoritos",
       actionLabel: "Deshacer",
+      durationMs: 8000,
       onAction: () => void undoRemove(fav.ref, alias),
     });
   } catch {
@@ -302,12 +315,6 @@ onMounted(() => {
       </PageHeader>
 
       <div class="flex flex-col gap-6 px-4 pb-4 md:px-6">
-        <StateViews
-          v-if="me.error.value && !me.data.value"
-          kind="error"
-          @retry="me.run"
-        />
-
         <section class="flex flex-col gap-2" aria-labelledby="home-fav-title">
           <div class="flex items-baseline justify-between gap-3 px-1">
             <h2 id="home-fav-title" class="text-headline text-text">
@@ -320,7 +327,7 @@ onMounted(() => {
               v-if="favsReady && !favError && favs.favorites.value.length > 0"
               type="button"
               class="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center text-footnote font-medium text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel"
-              @click="editing = !editing"
+              @click="toggleEditing"
             >
               {{ editing ? "Listo" : "Editar" }}
             </button>
@@ -334,16 +341,23 @@ onMounted(() => {
             @retry="retryFavorites"
           />
 
-          <UiCard v-else-if="favs.favorites.value.length === 0" variant="panel" class="flex flex-row items-center gap-3">
-            <Star :size="24" class="shrink-0 text-hint" aria-hidden="true" />
-            <div>
-              <p class="text-headline text-text">Aún no tienes favoritos</p>
-              <p class="text-sm text-hint">Marca ⭐ en una parada para verla aquí</p>
-            </div>
-          </UiCard>
+          <RouterLink
+            v-else-if="favs.favorites.value.length === 0"
+            to="/buscar"
+            class="block no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel rounded-card"
+          >
+            <UiCard variant="panel" class="flex flex-row items-center gap-3">
+              <Search :size="24" class="shrink-0 text-hint" aria-hidden="true" />
+              <div class="min-w-0 flex-1">
+                <p class="text-headline text-text">Guarda tu primera parada</p>
+                <p class="text-sm text-hint">Búscala y márcala con la estrella para ver aquí cuándo llega</p>
+              </div>
+              <ChevronRight :size="16" class="shrink-0 text-hint" aria-hidden="true" />
+            </UiCard>
+          </RouterLink>
 
           <UiCard v-else padding="none" class="overflow-hidden">
-            <ul class="divide-y divide-border">
+            <ul class="divide-y divide-separator">
               <li
                 v-for="fav in favs.favorites.value"
                 :key="keyOf(fav.ref)"
@@ -406,14 +420,14 @@ onMounted(() => {
                       {{ fav.alias !== fav.ref.name ? fav.ref.name : TRANSPORT_LABEL[fav.ref.transport] }}
                     </p>
 
-                    <template v-if="cardOf(fav)?.status === 'ok'">
+                    <template v-if="cardOf(fav)?.status === 'ok' || cardOf(fav)?.status === 'stale'">
                       <p
                         v-if="cardOf(fav)?.rows.length === 0"
                         class="mt-1 text-sm text-hint"
                       >
                         Sin llegadas previstas
                       </p>
-                      <ul v-else class="mt-1 flex flex-col gap-1">
+                      <ul v-else class="mt-2 flex flex-col gap-1">
                         <li
                           v-for="(arrival, index) in cardOf(fav)?.rows"
                           :key="index"
@@ -424,22 +438,33 @@ onMounted(() => {
                             :line="arrival.line"
                             size="sm"
                           />
-                          <p class="line-clamp-2 break-words min-w-0 flex-1 text-sm text-text">
-                            {{ arrival.destination }}
+                          <p
+                            :class="[
+                              'line-clamp-2 break-words min-w-0 flex-1',
+                              index === 0 ? 'text-[15px] font-medium text-text' : 'text-sm text-hint',
+                            ]"
+                          >
+                            {{ prettifyName(arrival.destination) }}
                           </p>
                           <CountdownTime
                             :seconds="arrival.seconds"
                             :fetched-at="fetchedOf(fav)"
-                            size="sm"
+                            :size="index === 0 ? 'md' : 'sm'"
                           />
                         </li>
                       </ul>
+                      <p
+                        v-if="cardOf(fav)?.status === 'stale'"
+                        class="mt-1 text-footnote text-hint"
+                      >
+                        No se han podido actualizar · datos de las {{ updatedLabel(fetchedOf(fav)) }}
+                      </p>
                     </template>
                     <p
                       v-else-if="cardOf(fav)?.status === 'error'"
                       class="mt-1 text-sm text-hint"
                     >
-                      Sin datos
+                      No se pudieron cargar los tiempos
                     </p>
                     <div
                       v-else
@@ -471,6 +496,7 @@ onMounted(() => {
           aria-label="Paradas cerca de ti"
         >
           <RouterLink
+            v-if="emptyFavs"
             to="/cerca"
             class="flex min-h-16 items-center gap-3 rounded-card bg-brand-pastel px-4 text-on-brand-pastel no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel"
           >
@@ -480,6 +506,15 @@ onMounted(() => {
               <span class="block text-sm opacity-80">Próximas llegadas a tu alrededor</span>
             </span>
             <ChevronRight :size="16" class="shrink-0" aria-hidden="true" />
+          </RouterLink>
+          <RouterLink
+            v-else
+            to="/cerca"
+            class="flex min-h-11 items-center gap-3 rounded-card bg-surface-2 px-4 text-text no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel"
+          >
+            <MapPin :size="20" class="shrink-0 text-brand" aria-hidden="true" />
+            <span class="min-w-0 flex-1 text-headline text-text">Paradas cerca de ti</span>
+            <ChevronRight :size="16" class="shrink-0 text-hint" aria-hidden="true" />
           </RouterLink>
         </section>
 
