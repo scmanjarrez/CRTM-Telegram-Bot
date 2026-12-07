@@ -53,7 +53,7 @@ function channel(value: number): number {
   return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
 }
 
-function relativeLuminance(hex: string): number {
+export function relativeLuminance(hex: string): number {
   const n = parseInt(hex.slice(1), 16)
   const r = channel((n >> 16) & 0xff)
   const g = channel((n >> 8) & 0xff)

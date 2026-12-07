@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Transport } from '@/api/types'
-import { lineColor } from '@/lib/lineColors'
+import { lineColor, relativeLuminance } from '@/lib/lineColors'
 
 const props = withDefaults(
   defineProps<{
@@ -24,12 +24,15 @@ const sizeClass = computed(() => {
   if (props.size === 'sm') return 'h-6 min-w-6 text-[13px]'
   return 'h-7 min-w-7 text-[15px]'
 })
+
+const isLightBg = computed(() => relativeLuminance(color.value.bg) > 0.8)
 </script>
 
 <template>
   <span
+    role="img"
     class="inline-flex items-center justify-center rounded-[8px] px-1.5 font-semibold tabular-nums"
-    :class="sizeClass"
+    :class="[sizeClass, isLightBg ? 'ring-1 ring-inset ring-separator' : '']"
     :style="{ backgroundColor: color.bg, color: color.fg }"
     :aria-label="`Línea ${label}`"
   >

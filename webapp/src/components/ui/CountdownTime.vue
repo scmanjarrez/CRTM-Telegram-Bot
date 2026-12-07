@@ -109,11 +109,15 @@ const colorClass = computed<string>(() => {
   return 'text-text'
 })
 
+const isClockTime = computed<boolean>(
+  () => remaining.value !== null && remaining.value >= 7200 && arrivalClock.value !== null,
+)
+
 const fillClass = computed<string>(() => (arriving.value ? 'bg-success' : 'bg-brand-pastel'))
 </script>
 
 <template>
-  <div class="inline-flex max-w-full flex-col gap-1.5" :aria-label="text" aria-live="off">
+  <div class="inline-flex max-w-full flex-col gap-1.5">
     <div v-if="display.cells" class="flex items-start gap-2">
       <div v-for="(c, i) in display.cells" :key="i" class="flex flex-col items-center">
         <span
@@ -126,8 +130,12 @@ const fillClass = computed<string>(() => (arriving.value ? 'bg-success' : 'bg-br
     </div>
     <span
       v-else
-      class="inline-flex items-baseline gap-1 whitespace-nowrap font-semibold tabular-nums leading-none"
-      :class="[textSizeClass, colorClass]"
+      class="inline-flex items-baseline gap-1 whitespace-nowrap tabular-nums leading-none"
+      :class="
+        isClockTime
+          ? 'text-[13px] font-medium text-hint'
+          : [textSizeClass, colorClass, 'font-semibold']
+      "
     >
       <span
         v-if="arriving"
