@@ -30,14 +30,14 @@ const INFO_ITEMS: readonly MoreItem[] = [
     label: "Planos",
     description: "Mapas de la red de transporte",
     icon: MapIcon,
-    tileClass: "bg-t-metro text-white",
+    tileClass: "bg-brand-pastel text-on-brand-pastel",
   },
   {
     to: "/tarifas",
     label: "Tarifas",
     description: "Billetes y abonos",
     icon: Ticket,
-    tileClass: "bg-t-emt text-white",
+    tileClass: "bg-brand-pastel text-on-brand-pastel",
   },
   {
     to: "/tiempo",
@@ -51,7 +51,7 @@ const INFO_ITEMS: readonly MoreItem[] = [
     label: "Ayuda",
     description: "Cómo usar la app y privacidad",
     icon: CircleHelp,
-    tileClass: "bg-brand text-white",
+    tileClass: "bg-brand-pastel text-on-brand-pastel",
   },
 ];
 

@@ -53,6 +53,11 @@ function onTabClick(tab: TabDef): void {
 }
 
 function goBack(): void {
+  // Pestaña raíz distinta de Inicio: no hay historial útil, ir a Inicio.
+  if (route.meta.tab && route.meta.tab !== "home") {
+    void router.push("/");
+    return;
+  }
   const previous: unknown = window.history.state?.back;
   if (typeof previous === "string") {
     router.back();
@@ -67,7 +72,7 @@ watch(
   () => route.fullPath,
   () => {
     releaseBackButton?.();
-    releaseBackButton = setBackButton(!route.meta.tab, goBack);
+    releaseBackButton = setBackButton(route.meta.tab !== "home", goBack);
   },
   { immediate: true },
 );

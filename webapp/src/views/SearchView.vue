@@ -47,16 +47,6 @@ const EXAMPLES: Record<Transport, readonly string[]> = {
   bicimad: ['Sol', 'Retiro', 'Atocha'],
 }
 
-const chipsRow = ref<HTMLElement | null>(null)
-const chipsAtEnd = ref(true)
-
-function updateChipsAtEnd(): void {
-  const el = chipsRow.value
-  if (!el) return
-  chipsAtEnd.value = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4
-}
-
-
 const route = useRoute()
 const router = useRouter()
 const favorites = useFavorites()
@@ -411,7 +401,6 @@ watch(firstStopKey, async (key) => {
 
 onMounted(() => {
   void favorites.load()
-  updateChipsAtEnd()
 })
 
 onBeforeUnmount(clearRecentTimer)
@@ -425,22 +414,17 @@ onBeforeUnmount(clearRecentTimer)
       <SearchBox v-model="query" placeholder="Parada o línea" autofocus />
 
       <div
-        ref="chipsRow"
-        :class="[
-          '-mr-4 flex min-w-0 snap-x gap-2 overflow-x-auto pr-4 pb-1 md:-mr-6 md:pr-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
-          !chipsAtEnd && '[mask-image:linear-gradient(to_right,black_calc(100%-20px),transparent)] [-webkit-mask-image:linear-gradient(to_right,black_calc(100%-20px),transparent)]',
-        ]"
+        class="flex flex-wrap gap-x-2 gap-y-1.5"
         role="group"
         aria-label="Filtrar por transporte"
-        @scroll="updateChipsAtEnd"
       >
-        <UiChip class="snap-start" :selected="transport === null" :aria-pressed="transport === null" @click="transport = null">
+        <UiChip compact :selected="transport === null" :aria-pressed="transport === null" @click="transport = null">
           Todos
         </UiChip>
         <UiChip
           v-for="t in TRANSPORT_ORDER"
           :key="t"
-          class="snap-start"
+          compact
           :selected="transport === t"
           :aria-pressed="transport === t"
           @click="transport = t"
