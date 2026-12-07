@@ -224,6 +224,7 @@ def build_application(
         ApplicationBuilder()  # pyright: ignore[reportAssignmentType]
         .token(cfg.telegram.token)
         .context_types(context_types=context_types)
+        .get_updates_connection_pool_size(2)
         .build()
     )
     app.bot_data["force_download"] = force_download

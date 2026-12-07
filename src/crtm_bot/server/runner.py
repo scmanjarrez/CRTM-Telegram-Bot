@@ -1,6 +1,8 @@
 """Run the Telegram application and the HTTP server together."""
 
+import asyncio
 import logging
+import signal
 
 import uvicorn
 from telegram import Update
@@ -87,6 +89,23 @@ async def _serve_dev(app: CustomApplication, cfg: AppConfig) -> None:
             await application.post_shutdown(app)
 
 
+async def _stop(app: CustomApplication) -> None:
+    """Stop the updater, the application and run the post-stop hook.
+
+    Each step runs only when its component is still active. The updater
+    is stopped first, then the application and finally the post-stop
+    hook.
+
+    Args:
+        app: Telegram application to stop.
+    """
+    if app.updater is not None and app.updater.running:
+        await app.updater.stop()
+    if app.running:
+        await app.stop()
+    await application.post_stop(app)
+
+
 async def serve(
     cfg: AppConfig,
     *,
@@ -120,10 +139,13 @@ async def serve(
             await app.start()
             await _serve_http(app, cfg)
         finally:
-            if app.updater is not None and app.updater.running:
-                await app.updater.stop()
-            if app.running:
-                await app.stop()
-            await application.post_stop(app)
+            # Ignore repeated SIGINT while cleaning up.
+            _ = signal.signal(signal.SIGINT, signal.SIG_IGN)
+            cleanup = asyncio.ensure_future(_stop(app))
+            try:
+                _ = await asyncio.shield(cleanup)
+            except asyncio.CancelledError:
+                await cleanup
+                raise
     if initialized:
         await application.post_shutdown(app)
