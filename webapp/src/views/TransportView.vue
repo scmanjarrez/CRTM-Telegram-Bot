@@ -27,6 +27,7 @@ import PageHeader from "@/components/ui/PageHeader.vue";
 import UiCard from "@/components/ui/UiCard.vue";
 import UiMarquee from "@/components/ui/UiMarquee.vue";
 import { TRANSPORT_LABEL, hasLines, isTransport } from "@/lib/transports";
+import { t } from "@/i18n";
 
 const route = useRoute();
 const router = useRouter();
@@ -37,7 +38,7 @@ const transport = computed<Transport | null>(() => {
 });
 
 const title = computed(() =>
-  transport.value === null ? "Transporte no válido" : TRANSPORT_LABEL[transport.value],
+  transport.value === null ? t("transport.invalid") : TRANSPORT_LABEL[transport.value],
 );
 
 function goBack(): void {
@@ -71,8 +72,8 @@ const vista = computed<Vista>(() =>
 );
 const isMapa = computed(() => vista.value === "mapa");
 const vistaOptions = computed<{ value: Vista; label: string }[]>(() => [
-  { value: "lista", label: showLines.value ? "Líneas" : "Buscar" },
-  { value: "mapa", label: "Mapa" },
+  { value: "lista", label: showLines.value ? t("common.lines") : t("common.search") },
+  { value: "mapa", label: t("transport.tabMap") },
 ]);
 
 function setVista(next: Vista): void {
@@ -115,8 +116,8 @@ async function locate(): Promise<void> {
   } catch (err) {
     setNotice(
       err instanceof GeoError && err.code === "denied"
-        ? "Permite la ubicación para centrar el mapa."
-        : "No pudimos obtener tu ubicación.",
+        ? t("transport.locationDenied")
+        : t("transport.locationError"),
     );
   }
 }
@@ -178,29 +179,29 @@ watch(
       <SegmentedControl
         :model-value="vista"
         :options="vistaOptions"
-        aria-label="Vista"
+        :aria-label="t('transport.viewAria')"
         @update:model-value="setVista"
       />
     </div>
 
     <div v-if="!isMapa" class="flex flex-col gap-5 px-4 md:px-6">
       <template v-if="transport === null">
-        <StateViews kind="empty" message="Transporte no válido." />
+        <StateViews kind="empty" :message="t('transport.invalidMessage')" />
       </template>
 
       <template v-else>
         <!-- Buscador destacado -->
         <div class="flex flex-col gap-2">
           <div :class="SEARCH_SKIN">
-            <SearchBox v-model="query" :placeholder="`Buscar en ${title}`" />
+            <SearchBox v-model="query" :placeholder="t('transport.searchIn', { title })" />
           </div>
 
           <p v-if="!hasQuery" class="text-xs text-hint">
-            <template v-if="supportsRoutes">Escribe un código de línea o un nombre/nº de parada.</template>
-            <template v-else>Escribe un nombre o nº de parada.</template>
+            <template v-if="supportsRoutes">{{ t("transport.hintRoutes") }}</template>
+            <template v-else>{{ t("transport.hintStops") }}</template>
           </p>
 
-          <ul v-if="transport === 'emt' && supportsRoutes && !hasQuery" class="flex flex-wrap gap-2" aria-label="Ejemplos">
+          <ul v-if="transport === 'emt' && supportsRoutes && !hasQuery" class="flex flex-wrap gap-2" :aria-label="t('transport.examplesAria')">
             <li v-for="example in ROUTE_EXAMPLES" :key="example">
               <button
                 type="button"
@@ -214,7 +215,7 @@ watch(
         </div>
 
         <!-- Metro / Cercanías: lista agrupada de líneas -->
-        <section v-if="showLines" aria-label="Líneas" class="flex flex-col gap-3">
+        <section v-if="showLines" :aria-label="t('common.lines')" class="flex flex-col gap-3">
           <SkeletonList v-if="lines.loading.value && !lines.data.value" :rows="2" />
           <StateViews
             v-else-if="lines.error.value"
@@ -222,11 +223,11 @@ watch(
             @retry="lines.run"
           />
           <StateViews v-else-if="lineCodes.length === 0" kind="empty" />
-          <ListGroup v-else header="Líneas">
+          <ListGroup v-else :header="t('common.lines')">
             <ListRow
               v-for="code in lineCodes"
               :key="code"
-              :title="`Línea ${code}`"
+              :title="t('common.lineCode', { code })"
               :to="`/linea/${transport}/${encodeURIComponent(code)}`"
               chevron
             >
@@ -238,7 +239,7 @@ watch(
         </section>
 
         <!-- EMT / interurbanos: resultados de línea por código -->
-        <section v-if="showRoutes" aria-label="Rutas" class="flex flex-col gap-3">
+        <section v-if="showRoutes" :aria-label="t('transport.routesAria')" class="flex flex-col gap-3">
           <SkeletonList v-if="routes.loading.value && !routes.data.value" :rows="2" />
           <StateViews
             v-else-if="routes.error.value"
@@ -263,7 +264,7 @@ watch(
         </section>
 
         <!-- Búsqueda de paradas por nombre / nº -->
-        <section v-if="showStops" aria-label="Paradas" class="flex flex-col gap-3">
+        <section v-if="showStops" :aria-label="t('transport.stopsAria')" class="flex flex-col gap-3">
           <SkeletonList v-if="stops.loading.value && !stops.data.value" :rows="3" />
           <StateViews
             v-else-if="stops.error.value"
@@ -308,7 +309,7 @@ watch(
           <button
             type="button"
             class="flex size-10 items-center justify-center rounded-full text-hint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel"
-            aria-label="Cerrar"
+            :aria-label="t('common.close')"
             @click="selected = null"
           >
             <X :size="20" aria-hidden="true" />

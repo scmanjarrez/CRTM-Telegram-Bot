@@ -12,7 +12,10 @@ import ListRow from "@/components/ui/ListRow.vue";
 import PageHeader from "@/components/ui/PageHeader.vue";
 import SegmentedControl from "@/components/ui/SegmentedControl.vue";
 import { useAsync } from "@/composables/useAsync";
+import { RADII, type Radius, useSettings } from "@/composables/useSettings";
 import { useTheme } from "@/composables/useTheme";
+import { locale, localeOptions, setLocale, t } from "@/i18n";
+import { formatDistance } from "@/lib/format";
 import type { ThemeMode } from "@/telegram";
 
 interface MoreItem {
@@ -24,44 +27,63 @@ interface MoreItem {
   tileClass: string;
 }
 
-const INFO_ITEMS: readonly MoreItem[] = [
+const INFO_ITEMS = computed<readonly MoreItem[]>(() => [
   {
     to: "/planos",
-    label: "Planos",
-    description: "Mapas de la red de transporte",
+    label: t("more.planos"),
+    description: t("more.planosDesc"),
     icon: MapIcon,
     tileClass: "bg-brand-pastel text-on-brand-pastel",
   },
   {
     to: "/tarifas",
-    label: "Tarifas",
-    description: "Billetes y abonos",
+    label: t("more.tarifas"),
+    description: t("more.tarifasDesc"),
     icon: Ticket,
     tileClass: "bg-brand-pastel text-on-brand-pastel",
   },
   {
     to: "/tiempo",
-    label: "Tiempo",
-    description: "Previsión meteorológica",
+    label: t("more.tiempo"),
+    description: t("more.tiempoDesc"),
     icon: CloudSun,
     tileClass: "bg-brand-pastel text-on-brand-pastel",
   },
   {
     to: "/ayuda",
-    label: "Ayuda",
-    description: "Cómo usar la app y privacidad",
+    label: t("more.ayuda"),
+    description: t("more.ayudaDesc"),
     icon: CircleHelp,
     tileClass: "bg-brand-pastel text-on-brand-pastel",
   },
-];
+]);
 
-const THEME_OPTIONS: readonly { value: ThemeMode; label: string }[] = [
-  { value: "auto", label: "Auto" },
-  { value: "light", label: "Claro" },
-  { value: "dark", label: "Oscuro" },
-];
+const THEME_OPTIONS = computed<readonly { value: ThemeMode; label: string }[]>(() => [
+  { value: "auto", label: t("more.themeAuto") },
+  { value: "light", label: t("more.themeLight") },
+  { value: "dark", label: t("more.themeDark") },
+]);
+
+const RADIUS_OPTIONS = computed(() =>
+  RADII.map((r) => ({
+    value: String(r),
+    // Espacio duro: evita que "300 m" se parta en dos líneas en el SegmentedControl.
+    label: formatDistance(r).replace(/ /g, " "),
+  })),
+);
 
 const { mode, setMode } = useTheme();
+const { radius, setRadius } = useSettings();
+
+const radiusValue = computed(() => String(radius.value));
+
+function onRadiusChange(value: string): void {
+  setRadius(Number(value) as Radius);
+}
+
+function onLocaleChange(event: Event): void {
+  setLocale((event.target as HTMLSelectElement).value);
+}
 
 const me = useAsync(() => api.me());
 
@@ -74,7 +96,7 @@ const initial = computed(() =>
 
 <template>
   <div class="flex flex-col">
-    <PageHeader mode="large" title="Más">
+    <PageHeader mode="large" :title="t('more.title')">
       <template #actions>
         <span
           v-if="initial"
@@ -89,22 +111,49 @@ const initial = computed(() =>
     <div
       class="mx-auto grid w-full max-w-6xl gap-6 p-4 md:grid-cols-2 md:gap-6 md:p-6 lg:p-8"
     >
-      <section aria-label="Ajustes" class="flex flex-col">
-        <ListGroup header="Ajustes">
+      <section :aria-label="t('more.settings')" class="flex flex-col">
+        <ListGroup :header="t('more.settings')">
           <li class="flex min-h-14 items-center gap-3 bg-surface px-4 py-2">
-            <span class="min-w-0 flex-1 text-[16px] text-text">Tema</span>
+            <span class="min-w-0 flex-1 text-[16px] text-text">{{ t("more.theme") }}</span>
             <SegmentedControl
               :model-value="mode"
               :options="THEME_OPTIONS"
-              aria-label="Tema de la aplicación"
+              :aria-label="t('more.themeAria')"
               @update:model-value="setMode"
+            />
+          </li>
+
+          <li class="flex min-h-14 items-center gap-3 bg-surface px-4 py-2">
+            <span class="min-w-0 flex-1 text-[16px] text-text">{{ t("more.language") }}</span>
+            <select
+              :value="locale"
+              :aria-label="t('more.language')"
+              class="rounded-[8px] border-0 bg-surface py-1 pr-2 pl-1 text-[16px] text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel"
+              @change="onLocaleChange"
+            >
+              <option v-for="o in localeOptions" :key="o.value" :value="o.value">
+                {{ o.label }}
+              </option>
+            </select>
+          </li>
+
+          <li class="flex min-h-14 flex-col items-start gap-2 bg-surface px-4 py-2 sm:flex-row sm:items-center sm:gap-3">
+            <span class="flex min-w-0 flex-1 flex-col">
+              <span class="text-[16px] text-text">{{ t("more.defaultRadius") }}</span>
+              <span class="text-[13px] text-hint">{{ t("more.defaultRadiusHint") }}</span>
+            </span>
+            <SegmentedControl
+              :model-value="radiusValue"
+              :options="RADIUS_OPTIONS"
+              :aria-label="t('more.defaultRadius')"
+              @update:model-value="onRadiusChange"
             />
           </li>
         </ListGroup>
       </section>
 
-      <section aria-label="Información" class="flex flex-col">
-        <ListGroup header="Información">
+      <section :aria-label="t('more.info')" class="flex flex-col">
+        <ListGroup :header="t('more.info')">
           <ListRow
             v-for="item in INFO_ITEMS"
             :key="item.to"
@@ -130,7 +179,7 @@ const initial = computed(() =>
       </section>
 
       <footer class="pt-2 text-center text-xs text-hint md:col-span-2">
-        CRTM · Transporte público de Madrid
+        {{ t("more.footer") }}
       </footer>
     </div>
   </div>

@@ -1,6 +1,7 @@
 import { createApp } from "vue";
 import App from "@/App.vue";
 import type { Transport } from "@/api/types";
+import { locale, setLocale } from "@/i18n";
 import router from "@/router";
 import { getStartParam, setupTelegram } from "@/telegram";
 import "@fontsource-variable/inter";
@@ -104,6 +105,7 @@ function deepLinkTarget(startParam: string): string | undefined {
 }
 
 async function bootstrap(): Promise<void> {
+  setLocale(locale.value);
   await setupTelegram();
   const app = createApp(App);
   app.use(router);

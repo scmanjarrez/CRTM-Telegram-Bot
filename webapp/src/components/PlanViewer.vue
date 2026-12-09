@@ -2,6 +2,7 @@
 import { Maximize } from "@lucide/vue";
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type * as Leaflet from "leaflet";
+import { t } from "@/i18n";
 
 const props = defineProps<{
   src: string;
@@ -114,14 +115,14 @@ onBeforeUnmount(() => {
       class="absolute inset-0 flex items-center justify-center p-4 text-center text-sm text-hint"
       role="status"
     >
-      Plano no disponible
+      {{ t("planviewer.unavailable") }}
     </p>
     <button
       v-else
       type="button"
       class="absolute right-3 bottom-6 z-[500] flex h-11 w-11 items-center justify-center rounded-full bg-surface text-text shadow-float outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel"
-      aria-label="Ajustar plano"
-      title="Ajustar"
+      :aria-label="t('planviewer.fit')"
+      :title="t('planviewer.fitTitle')"
       @click="fit"
     >
       <Maximize :size="20" aria-hidden="true" />

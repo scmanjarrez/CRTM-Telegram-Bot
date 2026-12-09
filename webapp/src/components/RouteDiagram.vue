@@ -3,6 +3,7 @@ import { computed } from "vue";
 import { RouterLink } from "vue-router";
 import type { RouteStopDto, Transport } from "@/api/types";
 import UiMarquee from "@/components/ui/UiMarquee.vue";
+import { t } from "@/i18n";
 import { lineColor } from "@/lib/lineColors";
 import { stopPath } from "@/lib/transports";
 
@@ -25,7 +26,7 @@ function isActive(id: number): boolean {
 <template>
   <ol
     class="flex flex-col overflow-hidden"
-    aria-label="Paradas de la ruta"
+    :aria-label="t('routeDiagram.stopsAria')"
   >
     <li v-for="(stop, index) in props.stops" :key="stop.id">
       <RouterLink

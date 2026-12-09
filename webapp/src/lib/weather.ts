@@ -1,14 +1,24 @@
-// Formateo y niveles de datos meteorológicos (funciones puras, locale es-ES).
+// Formateo y niveles de datos meteorológicos (funciones puras; textos vía i18n).
+import { t, bcp47 } from '@/i18n';
 
 export type UvTone = 'success' | 'warning' | 'danger' | 'hint';
 
 export interface UvLevel {
-  label: 'Bajo' | 'Moderado' | 'Alto' | 'Muy alto' | 'Extremo';
+  label: string;
   tone: UvTone;
 }
 
 const TIME_ZONE = 'Europe/Madrid';
-const COMPASS_POINTS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'] as const;
+const COMPASS_KEYS = [
+  'weather.compassN',
+  'weather.compassNE',
+  'weather.compassE',
+  'weather.compassSE',
+  'weather.compassS',
+  'weather.compassSW',
+  'weather.compassW',
+  'weather.compassNW',
+] as const;
 
 // Redondea a entero y formatea como temperatura, p. ej. "5°".
 export function formatTemp(v: number | null): string | null {
@@ -22,12 +32,17 @@ export function formatPercent(v: number | null): string | null {
   return `${Math.round(v)}%`;
 }
 
-// Milímetros con 1 decimal y coma, p. ej. "0,4 mm"; "0 mm" si es cero.
+// Milímetros con 1 decimal según idioma, p. ej. "0,4 mm"; "0 mm" si es cero.
 export function formatMm(v: number | null): string | null {
   if (v === null) return null;
   const rounded = Math.round(v * 10) / 10;
   if (rounded === 0) return '0 mm';
-  return `${rounded.toFixed(1).replace('.', ',')} mm`;
+  const num = rounded.toLocaleString(bcp47.value, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+    useGrouping: false,
+  });
+  return `${num} mm`;
 }
 
 // Presión atmosférica en hPa redondeada, p. ej. "1030 hPa".
@@ -80,9 +95,9 @@ export function formatClock(unix: number): string {
 
 // Día relativo ("Hoy", "Mañana") o día corto capitalizado ("Lun") en Europe/Madrid.
 export function formatWeekday(unix: number, index: number): string {
-  if (index === 0) return 'Hoy';
-  if (index === 1) return 'Mañana';
-  const short = new Intl.DateTimeFormat('es-ES', {
+  if (index === 0) return t('weather.today');
+  if (index === 1) return t('weather.tomorrow');
+  const short = new Intl.DateTimeFormat(bcp47.value, {
     timeZone: TIME_ZONE,
     weekday: 'short',
   })
@@ -91,11 +106,11 @@ export function formatWeekday(unix: number, index: number): string {
   return short.charAt(0).toUpperCase() + short.slice(1);
 }
 
-// Rumbo cardinal en español (8 puntos) a partir de grados.
-export function compassPoint(deg: number): (typeof COMPASS_POINTS)[number] {
+// Rumbo cardinal (8 puntos) a partir de grados, traducido.
+export function compassPoint(deg: number): string {
   const normalized = ((deg % 360) + 360) % 360;
   const index = Math.round(normalized / 45) % 8;
-  return COMPASS_POINTS[index];
+  return t(COMPASS_KEYS[index]);
 }
 
 // Rotación en grados de la flecha de viento (rumbo de origen invertido).
@@ -106,9 +121,9 @@ export function windArrowRotation(bearing: number): number {
 // Nivel de índice UV según cortes OMS; null si no hay dato.
 export function uvLevel(uvi: number | null): UvLevel | null {
   if (uvi === null) return null;
-  if (uvi < 3) return { label: 'Bajo', tone: 'success' };
-  if (uvi < 6) return { label: 'Moderado', tone: 'warning' };
-  if (uvi < 8) return { label: 'Alto', tone: 'warning' };
-  if (uvi < 11) return { label: 'Muy alto', tone: 'danger' };
-  return { label: 'Extremo', tone: 'danger' };
+  if (uvi < 3) return { label: t('weather.uvLow'), tone: 'success' };
+  if (uvi < 6) return { label: t('weather.uvModerate'), tone: 'warning' };
+  if (uvi < 8) return { label: t('weather.uvHigh'), tone: 'warning' };
+  if (uvi < 11) return { label: t('weather.uvVeryHigh'), tone: 'danger' };
+  return { label: t('weather.uvExtreme'), tone: 'danger' };
 }

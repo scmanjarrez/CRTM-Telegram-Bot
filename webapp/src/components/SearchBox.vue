@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { Search, X } from '@lucide/vue'
+import { t } from '@/i18n'
 
 const DEBOUNCE_MS = 250
 
@@ -10,7 +11,7 @@ const props = withDefaults(
     placeholder?: string
     autofocus?: boolean
   }>(),
-  { placeholder: 'Buscar', autofocus: false },
+  { autofocus: false },
 )
 
 const emit = defineEmits<{
@@ -62,7 +63,7 @@ onBeforeUnmount(clearTimer)
       type="search"
       enterkeyhint="search"
       maxlength="64"
-      :placeholder="placeholder"
+      :placeholder="placeholder ?? t('common.search')"
       :autofocus="autofocus"
       class="h-11 w-full rounded-[14px] border-0 bg-surface-2 pl-9 pr-11 text-base text-text placeholder:text-hint focus:outline-none focus:ring-2 focus:ring-brand-pastel"
       @input="onInput"
@@ -70,7 +71,7 @@ onBeforeUnmount(clearTimer)
     <button
       v-if="local.length > 0"
       type="button"
-      aria-label="Borrar búsqueda"
+      :aria-label="t('searchBox.clearAria')"
       class="absolute right-1 flex size-11 items-center justify-center text-hint"
       @click="clear"
     >

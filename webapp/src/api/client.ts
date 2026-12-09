@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { getInitDataRaw } from '@/telegram'
 import type {
   ErrorDto,
@@ -69,7 +70,7 @@ async function fetchAuthed(path: string, init: ApiRequestInit = {}): Promise<Res
     })
   } catch (err) {
     if (err instanceof Error && err.name === 'AbortError') throw err
-    const detail = err instanceof Error ? err.message : 'Error de red.'
+    const detail = err instanceof Error ? err.message : t('errors.network')
     throw new ApiError(0, 'network', detail)
   }
 }
@@ -86,12 +87,12 @@ function errorFromResponse(response: Response, text: string): ApiError {
   }
 
   if (!isJson) {
-    return new ApiError(response.status, 'network', response.statusText || 'Error de red.')
+    return new ApiError(response.status, 'network', response.statusText || t('errors.network'))
   }
   if (isErrorDto(parsed)) {
     return new ApiError(response.status, parsed.error, parsed.detail)
   }
-  return new ApiError(response.status, 'unknown', 'Error desconocido.')
+  return new ApiError(response.status, 'unknown', t('errors.unknown'))
 }
 
 export async function apiFetch<T>(path: string, init: ApiRequestInit = {}): Promise<T> {
@@ -108,7 +109,7 @@ export async function apiFetch<T>(path: string, init: ApiRequestInit = {}): Prom
   try {
     return JSON.parse(text) as T
   } catch {
-    throw new ApiError(response.status, 'network', 'Respuesta no válida del servidor.')
+    throw new ApiError(response.status, 'network', t('errors.invalidResponse'))
   }
 }
 

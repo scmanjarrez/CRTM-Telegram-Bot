@@ -2,6 +2,7 @@ import { ref } from 'vue'
 import { api, ApiError } from '@/api/client'
 import type { FavoriteDto, StationRefDto, Transport } from '@/api/types'
 import { haptic } from '@/telegram'
+import { t } from '@/i18n'
 
 // Estado compartido a nivel de módulo: todas las vistas ven la misma lista.
 const favorites = ref<FavoriteDto[]>([])
@@ -11,7 +12,7 @@ const error = ref<ApiError | null>(null)
 
 function toApiError(err: unknown): ApiError {
   if (err instanceof ApiError) return err
-  const detail = err instanceof Error ? err.message : 'Error de red.'
+  const detail = err instanceof Error ? err.message : t('errors.network')
   return new ApiError(0, 'network', detail)
 }
 

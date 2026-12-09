@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { CloudOff, MessageCircle, RefreshCw, SearchX } from "@lucide/vue";
 import UiButton from "@/components/ui/UiButton.vue";
+import { t } from "@/i18n";
 
 type StateKind = "empty" | "error" | "not-started";
 
@@ -14,20 +15,20 @@ const emit = defineEmits<{
   retry: [];
 }>();
 
-const DEFAULT_MESSAGES: Record<StateKind, string> = {
-  empty: "No hay resultados.",
-  error: "No se pudo cargar. Inténtalo de nuevo.",
-  "not-started": "Abre el chat con el bot y pulsa /start para empezar.",
-};
+const MESSAGE_KEYS = {
+  empty: "stateViews.emptyMessage",
+  error: "stateViews.errorMessage",
+  "not-started": "stateViews.notStartedMessage",
+} as const;
 
-const TITLES: Record<StateKind, string> = {
-  empty: "Nada por aquí",
-  error: "Algo ha fallado",
-  "not-started": "Empieza aquí",
-};
+const TITLE_KEYS = {
+  empty: "stateViews.emptyTitle",
+  error: "stateViews.errorTitle",
+  "not-started": "stateViews.notStartedTitle",
+} as const;
 
-const text = computed(() => props.message ?? DEFAULT_MESSAGES[props.kind]);
-const title = computed(() => TITLES[props.kind]);
+const text = computed(() => props.message ?? t(MESSAGE_KEYS[props.kind]));
+const title = computed(() => t(TITLE_KEYS[props.kind]));
 </script>
 
 <template>
@@ -45,14 +46,14 @@ const title = computed(() => TITLES[props.kind]);
     <UiButton
       v-if="kind === 'error'"
       variant="secondary"
-      aria-label="Reintentar la carga"
+      :aria-label="t('stateViews.retryAria')"
       class="mt-2"
       @click="emit('retry')"
     >
       <template #icon>
         <RefreshCw :size="18" aria-hidden="true" />
       </template>
-      Reintentar
+      {{ t('common.retry') }}
     </UiButton>
   </div>
 </template>

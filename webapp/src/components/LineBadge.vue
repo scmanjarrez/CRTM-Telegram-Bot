@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Transport } from '@/api/types'
+import { t } from '@/i18n'
 import { lineColor, relativeLuminance } from '@/lib/lineColors'
 
 const props = withDefaults(
@@ -34,7 +35,7 @@ const isLightBg = computed(() => relativeLuminance(color.value.bg) > 0.8)
     class="inline-flex items-center justify-center rounded-[8px] px-1.5 font-semibold tabular-nums"
     :class="[sizeClass, isLightBg ? 'ring-1 ring-inset ring-separator' : '']"
     :style="{ backgroundColor: color.bg, color: color.fg }"
-    :aria-label="`Línea ${label}`"
+    :aria-label="t('common.lineCode', { code: label })"
   >
     {{ label }}
   </span>

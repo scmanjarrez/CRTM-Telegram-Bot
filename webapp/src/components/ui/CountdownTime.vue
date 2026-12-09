@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useCountdown } from '@/composables/useCountdown'
+import { bcp47, t } from '@/i18n'
 
 const props = withDefaults(
   defineProps<{
@@ -35,9 +36,9 @@ interface Display {
 // Hora de llegada absoluta, calculada una sola vez desde fetchedAt + seconds.
 const arrivalClock = computed<string | null>(() => {
   if (props.seconds === null) return null
-  const t = Date.parse(props.fetchedAt)
-  if (Number.isNaN(t)) return null
-  return new Date(t + props.seconds * 1000).toLocaleTimeString('es-ES', {
+  const fetched = Date.parse(props.fetchedAt)
+  if (Number.isNaN(fetched)) return null
+  return new Date(fetched + props.seconds * 1000).toLocaleTimeString(bcp47.value, {
     hour: '2-digit',
     minute: '2-digit',
     hourCycle: 'h23',
@@ -46,38 +47,41 @@ const arrivalClock = computed<string | null>(() => {
 
 const display = computed<Display>(() => {
   const s = remaining.value
-  if (s === null) return { word: 'Sin estimación', num: '', unit: '', cells: null }
-  if (s <= 60) return { word: 'Llegando', num: '', unit: '', cells: null }
+  const noEstimate = t('countdown.noEstimate')
+  const unitMin = t('countdown.min')
+  if (s === null) return { word: noEstimate, num: '', unit: '', cells: null }
+  if (s <= 60) return { word: t('countdown.arriving'), num: '', unit: '', cells: null }
   if (s < 3600) {
     if (props.size === 'lg') {
       return {
         word: null,
         num: '',
         unit: '',
-        cells: [{ value: String(Math.floor(s / 60)), unit: 'min' }],
+        cells: [{ value: String(Math.floor(s / 60)), unit: unitMin }],
       }
     }
-    return { word: null, num: String(Math.floor(s / 60)), unit: 'min', cells: null }
+    return { word: null, num: String(Math.floor(s / 60)), unit: unitMin, cells: null }
   }
   if (s < 7200) {
     const hours = Math.floor(s / 3600)
     const minutes = String(Math.floor((s % 3600) / 60)).padStart(2, '0')
-    const label = `${hours} h ${minutes}`
+    const label = t('countdown.hoursMinutes', { hours, minutes })
     if (props.size === 'lg') {
-      return { word: null, num: '', unit: '', cells: [{ value: label, unit: 'min' }] }
+      return { word: null, num: '', unit: '', cells: [{ value: label, unit: unitMin }] }
     }
-    return { word: null, num: label, unit: 'min', cells: null }
+    return { word: null, num: label, unit: unitMin, cells: null }
   }
-  if (arrivalClock.value === null) return { word: 'Sin estimación', num: '', unit: '', cells: null }
+  if (arrivalClock.value === null) return { word: noEstimate, num: '', unit: '', cells: null }
+  const atTime = t('countdown.atTime', { time: arrivalClock.value })
   if (props.size === 'lg') {
     return {
-      word: `a las ${arrivalClock.value}`,
+      word: atTime,
       num: '',
       unit: '',
-      cells: [{ value: arrivalClock.value, unit: 'hora de llegada' }],
+      cells: [{ value: arrivalClock.value, unit: t('countdown.arrivalTime') }],
     }
   }
-  return { word: `a las ${arrivalClock.value}`, num: '', unit: '', cells: null }
+  return { word: atTime, num: '', unit: '', cells: null }
 })
 
 const text = computed<string>(() => {

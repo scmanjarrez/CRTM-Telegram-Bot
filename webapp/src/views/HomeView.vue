@@ -33,6 +33,7 @@ import {
 import { prettifyName } from "@/lib/format";
 import { weatherIconFor } from "@/lib/weatherIcons";
 import { haptic } from "@/telegram";
+import { t, bcp47 } from "@/i18n";
 
 const MAX_CONCURRENT = 3;
 const MAX_ARRIVALS = 2;
@@ -55,11 +56,13 @@ const editing = ref(false);
 const cards = ref<Record<string, CardState>>({});
 
 const greeting = computed(() =>
-  me.data.value ? `Hola, ${me.data.value.firstName}` : "Inicio",
+  me.data.value
+    ? t("home.greeting", { name: me.data.value.firstName })
+    : t("home.title"),
 );
 
 const todayLabel = computed(() =>
-  new Date().toLocaleDateString("es-ES", {
+  new Date().toLocaleDateString(bcp47.value, {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -75,8 +78,10 @@ const weatherIcon = computed<Component>(() => {
 });
 
 const weatherTemp = computed(() => {
-  const t = now.value?.temperature;
-  return t === null || t === undefined ? "—" : `${Math.round(t)} ºC`;
+  const temp = now.value?.temperature;
+  return temp === null || temp === undefined
+    ? "—"
+    : t("home.tempC", { temp: Math.round(temp) });
 });
 
 // 403 en cualquiera de las dos fuentes => el usuario aún no ha hecho /start.
@@ -141,7 +146,7 @@ const lastUpdated = computed<string | null>(() => {
 function updatedLabel(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+  return date.toLocaleTimeString(bcp47.value, { hour: "2-digit", minute: "2-digit" });
 }
 
 // Temporizadores activos; se limpian al resolver y al desmontar.
@@ -254,7 +259,7 @@ async function renameFromInput(fav: FavoriteDto, event: Event): Promise<void> {
   try {
     await favs.rename(fav.ref, value);
   } catch {
-    toast.show({ message: "No se pudo renombrar" });
+    toast.show({ message: t("home.renameError") });
   }
 }
 
@@ -263,7 +268,7 @@ async function undoRemove(stationRef: StationRefDto, alias: string): Promise<voi
     await favs.rename(stationRef, alias);
     haptic("success");
   } catch {
-    toast.show({ message: "No se pudo deshacer" });
+    toast.show({ message: t("home.undoError") });
   }
 }
 
@@ -272,18 +277,18 @@ async function removeFav(fav: FavoriteDto): Promise<void> {
   try {
     const stillFavorite = await favs.toggle(fav.ref);
     if (stillFavorite) {
-      toast.show({ message: "No se pudo quitar de favoritos" });
+      toast.show({ message: t("home.removeError") });
       return;
     }
     haptic("light");
     toast.show({
-      message: "Quitado de favoritos",
-      actionLabel: "Deshacer",
+      message: t("home.removed"),
+      actionLabel: t("common.undo"),
       durationMs: 8000,
       onAction: () => void undoRemove(fav.ref, alias),
     });
   } catch {
-    toast.show({ message: "No se pudo quitar de favoritos" });
+    toast.show({ message: t("home.removeError") });
   }
 }
 
@@ -322,10 +327,10 @@ onMounted(() => {
         <section class="flex flex-col gap-2" aria-labelledby="home-fav-title">
           <div class="flex items-baseline justify-between gap-3 px-1">
             <h2 id="home-fav-title" class="text-headline text-text">
-              Favoritos
+              {{ t("home.favorites") }}
             </h2>
             <p v-if="lastUpdated && !editing" class="text-footnote text-hint">
-              Actualizado {{ updatedLabel(lastUpdated) }}
+              {{ t("home.updated", { time: updatedLabel(lastUpdated) }) }}
             </p>
             <button
               v-if="favsReady && !favError && favs.favorites.value.length > 0"
@@ -333,7 +338,7 @@ onMounted(() => {
               class="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center text-footnote font-medium text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel"
               @click="toggleEditing"
             >
-              {{ editing ? "Listo" : "Editar" }}
+              {{ editing ? t("common.done") : t("common.edit") }}
             </button>
           </div>
 
@@ -356,15 +361,15 @@ onMounted(() => {
               <UiCard variant="panel" class="flex flex-row items-center gap-3">
                 <Search :size="24" class="shrink-0 text-hint" aria-hidden="true" />
                 <div class="min-w-0 flex-1">
-                  <p class="text-headline text-text">Guarda tu primera parada</p>
-                  <p class="text-sm text-hint">Búscala y márcala con la estrella para ver aquí cuándo llega</p>
+                  <p class="text-headline text-text">{{ t("home.firstStopTitle") }}</p>
+                  <p class="text-sm text-hint">{{ t("home.firstStopHint") }}</p>
                 </div>
                 <ChevronRight :size="16" class="shrink-0 text-hint" aria-hidden="true" />
               </UiCard>
             </RouterLink>
 
             <section v-if="recents.length > 0" class="flex flex-col gap-2" aria-labelledby="home-recents-title">
-              <p id="home-recents-title" class="px-1 text-footnote text-hint">Vistas hace poco</p>
+              <p id="home-recents-title" class="px-1 text-footnote text-hint">{{ t("home.recents") }}</p>
               <UiCard padding="none" class="overflow-hidden">
                 <ul class="divide-y divide-separator">
                   <li
@@ -376,7 +381,7 @@ onMounted(() => {
                     <button
                       type="button"
                       class="flex size-11 shrink-0 items-center justify-center text-hint active:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-                      :aria-label="`Quitar ${r.name} de vistas hace poco`"
+                      :aria-label="t('home.removeRecent', { name: r.name })"
                       @click="remove(r)"
                     >
                       <X :size="18" aria-hidden="true" />
@@ -411,7 +416,7 @@ onMounted(() => {
                       type="text"
                       maxlength="40"
                       :value="fav.alias"
-                      :aria-label="`Nombre de ${fav.ref.name}`"
+                      :aria-label="t('home.stationNameAria', { name: fav.ref.name })"
                       class="min-h-11 min-w-0 flex-1 rounded-[10px] bg-surface-2 px-3 text-text outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel"
                       @change="renameFromInput(fav, $event)"
                       @keydown.enter="blurOnEnter"
@@ -420,7 +425,7 @@ onMounted(() => {
                   <button
                     type="button"
                     class="mr-2 flex size-11 shrink-0 items-center justify-center rounded-full text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel"
-                    :aria-label="`Quitar ${fav.alias} de favoritos`"
+                    :aria-label="t('home.removeFavAria', { alias: fav.alias })"
                     @click="removeFav(fav)"
                   >
                     <Trash2 :size="20" aria-hidden="true" />
@@ -454,7 +459,7 @@ onMounted(() => {
                         v-if="cardOf(fav)?.rows.length === 0"
                         class="mt-1 text-sm text-hint"
                       >
-                        Sin llegadas previstas
+                        {{ t("home.noArrivals") }}
                       </p>
                       <ul v-else class="mt-2 flex flex-col gap-1">
                         <li
@@ -486,19 +491,19 @@ onMounted(() => {
                         v-if="cardOf(fav)?.status === 'stale'"
                         class="mt-1 text-footnote text-hint"
                       >
-                        No se han podido actualizar · datos de las {{ updatedLabel(fetchedOf(fav)) }}
+                        {{ t("home.staleData", { time: updatedLabel(fetchedOf(fav)) }) }}
                       </p>
                     </template>
                     <p
                       v-else-if="cardOf(fav)?.status === 'error'"
                       class="mt-1 text-sm text-hint"
                     >
-                      No se pudieron cargar los tiempos
+                      {{ t("home.loadError") }}
                     </p>
                     <div
                       v-else
                       class="mt-2 flex flex-col gap-2"
-                      aria-label="Cargando"
+                      :aria-label="t('common.loading')"
                       aria-busy="true"
                     >
                       <div class="h-3 w-full animate-pulse rounded-full bg-surface-2 motion-reduce:animate-none" />
@@ -512,7 +517,7 @@ onMounted(() => {
                   class="mr-2 min-h-11 shrink-0 rounded-full px-3 text-footnote font-medium text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel"
                   @click="loadOne(fav)"
                 >
-                  Reintentar
+                  {{ t("common.retry") }}
                 </button>
                 </template>
               </li>
@@ -522,7 +527,7 @@ onMounted(() => {
 
         <section
           :class="['flex flex-col gap-2', emptyFavs ? 'order-first' : '']"
-          aria-label="Paradas cerca de ti"
+          :aria-label="t('home.nearbyTitle')"
         >
           <RouterLink
             v-if="emptyFavs"
@@ -531,8 +536,8 @@ onMounted(() => {
           >
             <MapPin :size="28" class="shrink-0" aria-hidden="true" />
             <span class="min-w-0 flex-1">
-              <span class="block text-headline">Paradas cerca de ti</span>
-              <span class="block text-sm opacity-80">Próximas llegadas a tu alrededor</span>
+              <span class="block text-headline">{{ t("home.nearbyTitle") }}</span>
+              <span class="block text-sm opacity-80">{{ t("home.nearbySubtitle") }}</span>
             </span>
             <ChevronRight :size="16" class="shrink-0" aria-hidden="true" />
           </RouterLink>
@@ -542,13 +547,13 @@ onMounted(() => {
             class="flex min-h-11 items-center gap-3 rounded-card bg-surface-2 px-4 text-text no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel"
           >
             <MapPin :size="20" class="shrink-0 text-brand" aria-hidden="true" />
-            <span class="min-w-0 flex-1 text-headline text-text">Paradas cerca de ti</span>
+            <span class="min-w-0 flex-1 text-headline text-text">{{ t("home.nearbyTitle") }}</span>
             <ChevronRight :size="16" class="shrink-0 text-hint" aria-hidden="true" />
           </RouterLink>
         </section>
 
         <nav
-          aria-label="Transportes"
+          :aria-label="t('home.transports')"
           :class="emptyFavs ? 'grid grid-cols-2 gap-3' : 'flex flex-wrap gap-2'"
         >
           <RouterLink

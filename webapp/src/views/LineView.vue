@@ -12,6 +12,7 @@ import PageHeader from "@/components/ui/PageHeader.vue";
 import ListGroup from "@/components/ui/ListGroup.vue";
 import ListRow from "@/components/ui/ListRow.vue";
 import { TRANSPORT_LABEL, isTransport, stopPath } from "@/lib/transports";
+import { bcp47, t } from "@/i18n";
 
 const route = useRoute();
 const router = useRouter();
@@ -36,11 +37,11 @@ const title = computed(() =>
 );
 
 async function loadStations(): Promise<StationsDto> {
-  const t = transport.value;
-  if (t === null || line.value.length === 0) {
-    throw new ApiError(404, "not_found", "Línea no encontrada");
+  const current = transport.value;
+  if (current === null || line.value.length === 0) {
+    throw new ApiError(404, "not_found", t("line.notFound"));
   }
-  return api.lineStations(t, line.value);
+  return api.lineStations(current, line.value);
 }
 
 const stations = useAsync(loadStations, { immediate: false });
@@ -48,17 +49,17 @@ const stations = useAsync(loadStations, { immediate: false });
 // La fuente de datos no trae el orden del recorrido; se ordena alfabéticamente.
 const sortedStations = computed<StationRefDto[]>(() =>
   [...(stations.data.value?.stations ?? [])].sort((a, b) =>
-    a.name.localeCompare(b.name, "es"),
+    a.name.localeCompare(b.name, bcp47.value),
   ),
 );
 
 const filter = ref("");
 
 const filteredStations = computed<StationRefDto[]>(() => {
-  const query = filter.value.trim().toLocaleLowerCase("es");
+  const query = filter.value.trim().toLocaleLowerCase(bcp47.value);
   if (query.length === 0) return sortedStations.value;
   return sortedStations.value.filter((s) =>
-    s.name.toLocaleLowerCase("es").includes(query),
+    s.name.toLocaleLowerCase(bcp47.value).includes(query),
   );
 });
 
@@ -69,7 +70,9 @@ const notFound = computed(
 const showHeader = computed(() => transport.value !== null && !notFound.value);
 
 const headerTitle = computed(() =>
-  showHeader.value ? `${title.value} · Línea ${line.value}` : "Línea",
+  showHeader.value
+    ? `${title.value} · ${t("common.lineCode", { code: line.value })}`
+    : t("line.title"),
 );
 
 watch(
@@ -93,7 +96,7 @@ watch(
           size="lg"
         />
         <p v-if="stations.data.value" class="text-subhead text-hint">
-          {{ sortedStations.length }} estaciones · por orden alfabético
+          {{ t("line.stationsCount", { count: sortedStations.length }) }}
         </p>
       </div>
     </PageHeader>
@@ -109,15 +112,15 @@ watch(
           type="search"
           enterkeyhint="search"
           maxlength="64"
-          placeholder="Filtrar estaciones"
-          aria-label="Filtrar estaciones"
+          :placeholder="t('line.filterPlaceholder')"
+          :aria-label="t('line.filterPlaceholder')"
           class="h-11 w-full rounded-control bg-surface-2 pr-4 pl-10 text-base text-text transition placeholder:text-hint focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
         />
       </div>
 
       <SkeletonList v-if="stations.loading.value && !stations.data.value" :rows="4" />
 
-      <StateViews v-else-if="notFound" kind="empty" message="Línea no encontrada." />
+      <StateViews v-else-if="notFound" kind="empty" :message="t('line.notFound')" />
 
       <StateViews
         v-else-if="stations.error.value"
@@ -130,7 +133,7 @@ watch(
       <StateViews
         v-else-if="filteredStations.length === 0"
         kind="empty"
-        :message="`Ninguna estación coincide con «${filter}».`"
+        :message="t('line.noMatch', { filter })"
       />
 
       <ListGroup v-else>

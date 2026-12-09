@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useRouter } from "vue-router";
+import { t } from "@/i18n";
 import { Navigation2 } from "@lucide/vue";
 import { api } from "@/api/client";
 import type { WeatherSnapshotDto } from "@/api/types";
@@ -57,19 +58,19 @@ function iconOf(snapshot: WeatherSnapshotDto) {
 const hintLine = computed<string>(() => {
   const parts: string[] = [];
   const felt = formatTemp(now.value?.feltTemperature ?? null);
-  if (felt !== null) parts.push(`Sensación ${felt}`);
+  if (felt !== null) parts.push(t("weather.feelsLike", { temp: felt }));
   const minMax: string[] = [];
   const min = formatTemp(today.value?.tempMin ?? null);
   const max = formatTemp(today.value?.tempMax ?? null);
-  if (min !== null) minMax.push(`Mín ${min}`);
-  if (max !== null) minMax.push(`Máx ${max}`);
+  if (min !== null) minMax.push(t("weather.min", { temp: min }));
+  if (max !== null) minMax.push(t("weather.max", { temp: max }));
   if (minMax.length > 0) parts.push(minMax.join(" "));
   return parts.join(" · ");
 });
 
 function hourLabel(hour: WeatherSnapshotDto, index: number): string | null {
   if (hour.unixTime === null) return null;
-  if (index === 0 && hour.unixTime * 1000 <= Date.now()) return "Ahora";
+  if (index === 0 && hour.unixTime * 1000 <= Date.now()) return t("weather.now");
   return formatHour(hour.unixTime);
 }
 
@@ -104,7 +105,7 @@ function rangeStyle(day: WeatherSnapshotDto): Record<string, string> | null {
 
 <template>
   <article class="flex flex-col">
-    <PageHeader back title="Tiempo" @back="goBack" />
+    <PageHeader back :title="t('weather.title')" @back="goBack" />
 
     <div class="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 lg:p-6">
       <SkeletonList v-if="weather.loading.value && !weather.data.value" :rows="3" />
@@ -124,7 +125,7 @@ function rangeStyle(day: WeatherSnapshotDto): Record<string, string> | null {
           as="article"
           variant="panel"
           class="flex flex-col gap-4 lg:sticky lg:top-6"
-          aria-label="Tiempo ahora"
+          :aria-label="t('weather.nowAria')"
         >
           <div class="flex items-center gap-5">
             <component
@@ -147,12 +148,12 @@ function rangeStyle(day: WeatherSnapshotDto): Record<string, string> | null {
         <div class="flex min-w-0 flex-col gap-6">
           <!-- Próximas horas -->
           <div class="flex flex-col gap-2">
-            <h2 class="text-title text-text">Próximas horas</h2>
-            <p v-if="hours.length === 0" class="text-sm text-hint">Sin datos por horas.</p>
+            <h2 class="text-title text-text">{{ t("weather.nextHours") }}</h2>
+            <p v-if="hours.length === 0" class="text-sm text-hint">{{ t("weather.noHourly") }}</p>
             <ul
               v-else
               class="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto overscroll-x-contain px-4 pb-1 [scrollbar-width:none] md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden"
-              aria-label="Próximas horas"
+              :aria-label="t('weather.nextHours')"
             >
               <UiCard
                 v-for="(hour, index) in hours"
@@ -206,7 +207,7 @@ function rangeStyle(day: WeatherSnapshotDto): Record<string, string> | null {
           <WeatherDetails :now="now" :today="today" />
 
           <!-- Próximos días: grupo de lista -->
-          <ListGroup v-if="days.length > 0" header="Próximos días">
+          <ListGroup v-if="days.length > 0" :header="t('weather.nextDays')">
             <ListRow
               v-for="(day, index) in days"
               :key="`d-${index}`"
@@ -236,7 +237,7 @@ function rangeStyle(day: WeatherSnapshotDto): Record<string, string> | null {
                   <span
                     v-if="day.uvi !== null"
                     class="whitespace-nowrap text-caption tabular-nums text-hint"
-                  >UV {{ Math.round(day.uvi) }}</span>
+                  >{{ t("weather.uv", { value: Math.round(day.uvi) }) }}</span>
                   <span
                     v-if="formatTemp(day.tempMin)"
                     class="w-8 shrink-0 whitespace-nowrap text-right text-subhead tabular-nums text-hint"
@@ -260,8 +261,8 @@ function rangeStyle(day: WeatherSnapshotDto): Record<string, string> | null {
             </ListRow>
           </ListGroup>
           <div v-else class="flex flex-col gap-2">
-            <h2 class="text-title text-text">Próximos días</h2>
-            <p class="text-sm text-hint">Sin datos por días.</p>
+            <h2 class="text-title text-text">{{ t("weather.nextDays") }}</h2>
+            <p class="text-sm text-hint">{{ t("weather.noDaily") }}</p>
           </div>
         </div>
       </div>

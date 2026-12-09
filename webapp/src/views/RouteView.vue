@@ -16,6 +16,7 @@ import UiMarquee from "@/components/ui/UiMarquee.vue";
 import PageHeader from "@/components/ui/PageHeader.vue";
 import SegmentedControl from "@/components/ui/SegmentedControl.vue";
 import { isTransport, stopPath } from "@/lib/transports";
+import { t } from "@/i18n";
 
 const route = useRoute();
 const router = useRouter();
@@ -26,11 +27,11 @@ const routeParams = computed(() => ({
 }));
 
 const load = useAsync(() => {
-  const { t, routeId } = routeParams.value;
-  if (!isTransport(t)) {
-    return Promise.reject(new ApiError(404, "not_found", "Línea no encontrada"));
+  const { t: transport, routeId } = routeParams.value;
+  if (!isTransport(transport)) {
+    return Promise.reject(new ApiError(404, "not_found", t("route.notFound")));
   }
-  return api.route(t, routeId);
+  return api.route(transport, routeId);
 });
 
 // Sentido elegido por el usuario; null = primera variante.
@@ -59,8 +60,8 @@ const variant = computed<RouteVariantDto | null>(() => {
 });
 
 const markers = computed<MapMarker[]>(() => {
-  const t = routeParams.value.t;
-  const transport = isTransport(t) ? t : undefined;
+  const transportCode = routeParams.value.t;
+  const transport = isTransport(transportCode) ? transportCode : undefined;
   return (variant.value?.stops ?? []).map((stop) => ({
     id: String(stop.id),
     lat: stop.lat,
@@ -144,7 +145,7 @@ function goBack(): void {
     <PageHeader
       mode="nav"
       back
-      :title="load.data.value?.name ?? 'Ruta'"
+      :title="load.data.value?.name ?? t('route.title')"
       class="lg:col-span-2"
       @back="goBack"
     />
@@ -158,7 +159,7 @@ function goBack(): void {
     <StateViews
       v-else-if="notFound"
       kind="empty"
-      message="Línea no encontrada"
+      :message="t('route.notFound')"
       class="lg:col-span-2"
     />
 
@@ -182,7 +183,7 @@ function goBack(): void {
       <StateViews
         v-if="!variant"
         kind="empty"
-        message="Esta línea no tiene paradas."
+        :message="t('route.noStops')"
         class="lg:col-span-2"
       />
 
@@ -208,11 +209,11 @@ function goBack(): void {
             v-if="load.data.value.variants.length > 1"
             class="sticky top-0 z-10 -mx-1 flex flex-col gap-2 bg-bg px-1 py-2"
           >
-            <p class="text-footnote text-hint">Sentido</p>
+            <p class="text-footnote text-hint">{{ t("route.direction") }}</p>
             <SegmentedControl
               v-model="selectedDirectionValue"
               :options="directionOptions"
-              aria-label="Sentido de la ruta"
+              :aria-label="t('route.directionAria')"
               class="flex w-full [&>button]:flex-1"
             />
           </div>
@@ -226,13 +227,13 @@ function goBack(): void {
               {{ selectedStop.name }}
             </UiMarquee>
             <UiButton size="sm" class="shrink-0" @click="openStop(String(selectedStop.id))">
-              Ver parada
+              {{ t("route.viewStop") }}
             </UiButton>
           </UiCard>
 
           <div>
             <p class="mb-2 text-footnote text-hint">
-              Paradas · {{ variant.stops.length }}
+              {{ t("route.stopsCount", { count: variant.stops.length }) }}
             </p>
             <UiCard variant="panel">
               <div ref="diagramRef" @click.capture="onDiagramClick">

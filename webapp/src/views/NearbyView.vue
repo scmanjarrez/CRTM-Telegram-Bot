@@ -29,6 +29,7 @@ import StopPeek from '@/components/StopPeek.vue'
 import StopsMap from '@/components/StopsMap.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiMarquee from '@/components/ui/UiMarquee.vue'
+import { t, tn } from '@/i18n'
 import { formatDistance } from '@/lib/format'
 import { TRANSPORT_COLOR, TRANSPORT_ICON, TRANSPORT_LABEL, TRANSPORT_ORDER } from '@/lib/transports'
 
@@ -46,10 +47,11 @@ const DEFAULT_ZOOM = 13
 // Puerta del Sol: vista inicial sin ubicación.
 const DEFAULT_CENTER: GeoCoords = { lat: 40.4168, lon: -3.7038 }
 
-const ORIGIN_LABEL: Record<Exclude<Origin['kind'], 'stop'>, string> = {
-  me: 'tu ubicación',
-  tap: 'el punto elegido',
-  zone: 'esta zona',
+// Claves i18n (no textos): se traducen al usarlas, para reaccionar al idioma.
+const ORIGIN_LABEL_KEY: Record<Exclude<Origin['kind'], 'stop'>, string> = {
+  me: 'nearby.originMe',
+  tap: 'nearby.originTap',
+  zone: 'nearby.originZone',
 }
 
 // Botones flotantes por encima de la hoja: nav + altura de la hoja + hueco (escritorio: esquina inferior).
@@ -100,6 +102,7 @@ const transports = toRef(nearbyState, 'transports')
 const selectedId = toRef(nearbyState, 'selectedId')
 const sheetState = toRef(nearbyState, 'sheetState')
 const filtersOpen = ref(false)
+// Las refs de aviso y error guardan claves i18n; la plantilla las traduce con t().
 const notice = ref<string | null>(null)
 const noticeCanOpenSettings = ref(false)
 
@@ -289,22 +292,24 @@ const showZoneButton = computed(() => {
 })
 
 function originLabel(origin: Origin): string {
-  if (origin.kind === 'stop') return origin.name ?? 'la parada'
-  return ORIGIN_LABEL[origin.kind]
+  if (origin.kind === 'stop') return origin.name ?? t('nearby.originStop')
+  return t(ORIGIN_LABEL_KEY[origin.kind])
 }
 
 const sheetTitle = computed(() => {
-  if (geo.state.value === 'asking') return 'Buscando tu ubicación…'
+  if (geo.state.value === 'asking') return t('nearby.locating')
   const current = point.value
-  if (current === null) return 'Explora el mapa'
+  if (current === null) return t('nearby.exploreMap')
   const label = originLabel(current.origin)
-  if (nearby.data.value === null) return `Paradas cerca de ${label}`
+  if (nearby.data.value === null) return t('nearby.nearbyStopsTitle', { label })
   const count = stops.value.length
-  const noun = count === 1 ? 'parada' : 'paradas'
   if (transports.value.length === 1) {
-    return `${count} ${noun} de ${TRANSPORT_LABEL[transports.value[0]]} cerca de ${label}`
+    return tn('nearby.stopsOfTransportNear', count, {
+      transport: TRANSPORT_LABEL[transports.value[0]],
+      label,
+    })
   }
-  return `${count} ${noun} cerca de ${label}`
+  return tn('nearby.stopsNear', count, { label })
 })
 
 function setPoint(lat: number, lon: number, origin: Origin): void {
@@ -313,12 +318,12 @@ function setPoint(lat: number, lon: number, origin: Origin): void {
 
 function geoMessage(err: unknown): string {
   if (err instanceof GeoError && err.code === 'denied') {
-    return 'Sin permiso de ubicación. Puedes buscar igualmente en el mapa.'
+    return 'nearby.geoDenied'
   }
   if (err instanceof GeoError && err.code === 'timeout') {
-    return 'Tardamos demasiado en localizarte. Inténtalo de nuevo o toca el mapa para elegir un punto.'
+    return 'nearby.geoTimeout'
   }
-  return 'No pudimos obtener tu ubicación. Puedes buscar igualmente en el mapa.'
+  return 'nearby.geoError'
 }
 
 async function locate(): Promise<void> {
@@ -381,7 +386,7 @@ async function runSearch(q: string): Promise<void> {
   } catch {
     if (current !== searchSeq) return
     results.value = []
-    searchError.value = 'No se pudo buscar. Inténtalo de nuevo.'
+    searchError.value = 'nearby.searchError'
   } finally {
     if (current === searchSeq) searchLoading.value = false
   }
@@ -411,7 +416,7 @@ async function pickStop(station: StationRefDto): Promise<void> {
     setPoint(detail.lat, detail.lon, { kind: 'stop', name: station.name })
     mapRef.value?.flyTo(detail.lat, detail.lon, 15)
   } catch {
-    notice.value = 'No pudimos situar esa parada. Prueba con otra.'
+    notice.value = 'nearby.pickStopError'
   }
 }
 
@@ -459,7 +464,7 @@ onBeforeUnmount(() => {
   <section
     class="relative h-dvh overflow-hidden bg-bg lg:grid lg:grid-cols-[420px_1fr] lg:grid-rows-[minmax(0,1fr)]"
   >
-    <h1 class="sr-only">Cerca</h1>
+    <h1 class="sr-only">{{ t('nearby.title') }}</h1>
 
     <!-- Mapa: siempre interactivo; de fondo (móvil) o a la derecha (escritorio) -->
     <div class="absolute inset-0 z-0 lg:relative lg:order-2 lg:h-full">
@@ -487,15 +492,15 @@ onBeforeUnmount(() => {
         @click="searchZone"
       >
         <Search :size="18" aria-hidden="true" />
-        Buscar en esta zona
+        {{ t('nearby.searchZone') }}
       </button>
 
       <button
         type="button"
         class="max-lg:fixed lg:absolute right-3 z-[1100] flex size-11 items-center justify-center rounded-full bg-surface text-text shadow-float bottom-[var(--float-bottom)] transition duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-60 motion-reduce:transition-none lg:bottom-6"
         :style="floatStyle"
-        aria-label="Usar mi ubicación"
-        title="Usar mi ubicación"
+        :aria-label="t('nearby.useLocation')"
+        :title="t('nearby.useLocation')"
         :disabled="geo.state.value === 'asking'"
         :aria-busy="geo.state.value === 'asking'"
         @click="locate"
@@ -516,7 +521,7 @@ onBeforeUnmount(() => {
         >
           <div class="flex items-center gap-2">
             <label class="relative flex min-h-12 min-w-0 flex-1 items-center">
-              <span class="sr-only">Buscar parada o estación</span>
+              <span class="sr-only">{{ t('nearby.searchLabel') }}</span>
               <Search
                 :size="18"
                 class="pointer-events-none absolute left-3 text-hint"
@@ -527,7 +532,7 @@ onBeforeUnmount(() => {
                 type="search"
                 enterkeyhint="search"
                 autocomplete="off"
-                placeholder="Parada o estación"
+                :placeholder="t('nearby.searchPlaceholder')"
                 class="min-h-11 w-full rounded-full bg-surface-2 py-2 pr-4 pl-10 text-base text-text placeholder:text-hint outline-none focus-visible:ring-2 focus-visible:ring-brand"
                 @focus="searchOpen = true"
                 @blur="searchOpen = false"
@@ -538,7 +543,7 @@ onBeforeUnmount(() => {
             <button
               type="button"
               class="flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-sm font-medium tabular-nums text-text outline-none focus-visible:ring-2 focus-visible:ring-brand lg:hidden"
-              :aria-label="`Radio de búsqueda: ${formatDistance(radius)}`"
+              :aria-label="t('nearby.radiusButtonAria', { distance: formatDistance(radius) })"
               aria-controls="nearby-filters"
               :aria-expanded="filtersOpen"
               @click="filtersOpen = !filtersOpen"
@@ -556,7 +561,7 @@ onBeforeUnmount(() => {
             <ul
               v-if="visibleResults.length > 0"
               class="flex flex-col divide-y divide-separator"
-              aria-label="Resultados"
+              :aria-label="t('nearby.resultsAria')"
             >
               <li v-for="station in visibleResults" :key="stopId(station)">
                 <button
@@ -579,12 +584,14 @@ onBeforeUnmount(() => {
               </li>
             </ul>
             <p v-else-if="searchLoading" class="px-3 py-2 text-sm text-hint" role="status">
-              Buscando…
+              {{ t('nearby.searching') }}
             </p>
             <p v-else-if="searchError" class="px-3 py-2 text-sm text-danger" role="alert">
-              {{ searchError }}
+              {{ t(searchError) }}
             </p>
-            <p v-else class="px-3 py-2 text-sm text-hint" role="status">Sin resultados.</p>
+            <p v-else class="px-3 py-2 text-sm text-hint" role="status">
+              {{ t('nearby.noResults') }}
+            </p>
           </div>
 
           <div
@@ -592,19 +599,19 @@ onBeforeUnmount(() => {
             role="alert"
             class="flex items-start gap-2 rounded-[14px] bg-surface-2 px-3 py-2 text-sm text-text"
           >
-            <span class="min-w-0 flex-1">{{ notice }}</span>
+            <span class="min-w-0 flex-1">{{ t(notice) }}</span>
             <button
               v-if="noticeCanOpenSettings"
               type="button"
               class="flex min-h-11 shrink-0 items-center rounded-full px-2 font-bold text-brand outline-none focus-visible:ring-2 focus-visible:ring-brand"
               @click="openLocationSettings()"
             >
-              Ajustes
+              {{ t('nearby.settings') }}
             </button>
             <button
               type="button"
               class="-my-2 -mr-2 flex size-11 shrink-0 items-center justify-center rounded-full text-hint outline-none focus-visible:ring-2 focus-visible:ring-brand"
-              aria-label="Cerrar aviso"
+              :aria-label="t('nearby.closeNoticeAria')"
               @click="notice = null"
             >
               <X :size="18" aria-hidden="true" />
@@ -619,7 +626,7 @@ onBeforeUnmount(() => {
             <SegmentedControl
               v-model="radiusKey"
               :options="RADIUS_OPTIONS"
-              aria-label="Radio de búsqueda"
+              :aria-label="t('nearby.radiusAria')"
               class="w-full"
             />
           </div>
@@ -639,34 +646,38 @@ onBeforeUnmount(() => {
               class="text-xs font-medium text-hint"
               role="status"
             >
-              Actualizando…
+              {{ t('nearby.updating') }}
             </span>
           </div>
           <div
             v-if="stops.length > 0"
             class="flex gap-3 overflow-x-auto px-4 pb-2"
-            aria-label="Leyenda de transportes"
+            :aria-label="t('nearby.legendAria')"
           >
             <button
-              v-for="t in legendTransports"
-              :key="t"
+              v-for="tr in legendTransports"
+              :key="tr"
               type="button"
-              :aria-pressed="isFocusedTransport(t)"
-              :aria-label="isFocusedTransport(t) ? `Quitar filtro ${TRANSPORT_LABEL[t]}` : undefined"
+              :aria-pressed="isFocusedTransport(tr)"
+              :aria-label="
+                isFocusedTransport(tr)
+                  ? t('nearby.removeFilterAria', { transport: TRANSPORT_LABEL[tr] })
+                  : undefined
+              "
               :class="[
                 'flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-brand',
-                isFocusedTransport(t) ? 'bg-brand-pastel text-on-brand-pastel' : 'bg-surface-2 text-text',
-                transports.length === 1 && !isFocusedTransport(t) ? 'opacity-50' : '',
+                isFocusedTransport(tr) ? 'bg-brand-pastel text-on-brand-pastel' : 'bg-surface-2 text-text',
+                transports.length === 1 && !isFocusedTransport(tr) ? 'opacity-50' : '',
               ]"
-              @click="focusTransport(t)"
+              @click="focusTransport(tr)"
             >
               <span
                 class="size-2.5 rounded-sm"
-                :style="{ backgroundColor: TRANSPORT_COLOR[t] }"
+                :style="{ backgroundColor: TRANSPORT_COLOR[tr] }"
                 aria-hidden="true"
               />
-              {{ TRANSPORT_LABEL[t] }}
-              <X v-if="isFocusedTransport(t)" :size="14" aria-hidden="true" />
+              {{ TRANSPORT_LABEL[tr] }}
+              <X v-if="isFocusedTransport(tr)" :size="14" aria-hidden="true" />
             </button>
           </div>
         </template>
@@ -679,7 +690,7 @@ onBeforeUnmount(() => {
 
           <div v-if="point === null" class="flex flex-col gap-3 px-1">
             <p v-if="noticeCanOpenSettings" class="text-center text-sm text-hint">
-              Toca el mapa para elegir un punto
+              {{ t('nearby.tapMapHint') }}
             </p>
             <UiButton
               block
@@ -692,13 +703,13 @@ onBeforeUnmount(() => {
               <template #icon>
                 <LocateFixed :size="20" />
               </template>
-              {{ geo.state.value === 'asking' ? 'Localizando…' : 'Usar mi ubicación' }}
+              {{ geo.state.value === 'asking' ? t('nearby.locatingButton') : t('nearby.useLocation') }}
             </UiButton>
             <p v-if="!noticeCanOpenSettings" class="text-center text-sm text-hint">
               {{
                 geo.state.value === 'asking'
-                  ? 'Si tarda, toca el mapa para elegir un punto'
-                  : 'o toca el mapa para elegir un punto'
+                  ? t('nearby.locatingSlowHint')
+                  : t('nearby.tapMapOr')
               }}
             </p>
           </div>
@@ -713,9 +724,9 @@ onBeforeUnmount(() => {
 
           <template v-else>
             <template v-if="stops.length === 0">
-              <StateViews kind="empty" message="No hay paradas en este radio." />
+              <StateViews kind="empty" :message="t('nearby.noStops')" />
               <UiButton v-if="canExpand" variant="secondary" block @click="expandRadius">
-                Ampliar radio
+                {{ t('nearby.expandRadius') }}
               </UiButton>
             </template>
 
@@ -742,10 +753,10 @@ onBeforeUnmount(() => {
           </template>
 
           <p class="text-xs text-hint">
-            Tu ubicación y el punto elegido solo se usan para buscar; no se guardan.
+            {{ t('nearby.privacyNote') }}
           </p>
           <p class="text-xs text-hint">
-            Mapa © colaboradores de
+            {{ t('nearby.mapCredit') }}
             <a
               href="https://www.openstreetmap.org/copyright"
               target="_blank"

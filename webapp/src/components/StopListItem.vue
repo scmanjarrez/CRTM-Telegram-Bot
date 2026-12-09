@@ -7,6 +7,7 @@ import LineBadge from '@/components/LineBadge.vue'
 import CountdownTime from '@/components/ui/CountdownTime.vue'
 import { TRANSPORT_ICON, TRANSPORT_LABEL, stopPath } from '@/lib/transports'
 import { formatDistance, prettifyName } from '@/lib/format'
+import { t, tn } from '@/i18n'
 
 const props = withDefaults(
   defineProps<{
@@ -45,8 +46,6 @@ const arrivalsFetchedAt = computed(() => props.fetchedAt ?? new Date().toISOStri
 const hiddenCount = computed(() => Math.max(0, remainingLines.value.length - MAX_BADGES))
 const title = computed(() => props.alias ?? props.item.name)
 const showRealName = computed(() => props.alias !== undefined && props.alias !== props.item.name)
-const bikesLabel = computed(() => (props.bici?.bikes === 1 ? 'bici' : 'bicis'))
-const docksLabel = computed(() => (props.bici?.docks === 1 ? 'anclaje libre' : 'anclajes libres'))
 
 const rowClass = computed(() =>
   props.flat ? 'active:bg-surface-2' : 'rounded-card bg-surface active:opacity-80',
@@ -77,7 +76,7 @@ const rowClass = computed(() =>
         <Star
           v-if="favorite"
           class="size-3.5 shrink-0 fill-current text-warning"
-          aria-label="Favorita"
+          :aria-label="t('stopItem.favorite')"
         />
       </span>
       <span
@@ -85,9 +84,9 @@ const rowClass = computed(() =>
         class="flex items-center gap-2 text-sm text-text"
       >
         <Bike class="size-4 shrink-0 text-hint" aria-hidden="true" />
-        <span>{{ bici.bikes }} {{ bikesLabel }}</span>
+        <span>{{ tn('stopItem.bikes', bici.bikes) }}</span>
         <span aria-hidden="true">·</span>
-        <span>{{ bici.docks }} {{ docksLabel }}</span>
+        <span>{{ tn('stopItem.docks', bici.docks) }}</span>
       </span>
       <span v-if="showRealName" class="line-clamp-1 text-sm text-hint">{{ item.name }}</span>
       <span
@@ -119,17 +118,17 @@ const rowClass = computed(() =>
         {{
           arrivalsStatus === 'loading'
             ? item.transport === 'bicimad'
-              ? 'Consultando disponibilidad…'
-              : 'Consultando tiempos…'
+              ? t('stopItem.loadingAvailability')
+              : t('stopItem.loadingArrivals')
             : item.transport === 'bicimad'
-              ? 'Sin datos de bicis ahora'
-              : 'Sin tiempos ahora'
+              ? t('stopItem.noBikes')
+              : t('stopItem.noTimes')
         }}
       </p>
       <ul
         v-if="visibleArrivals.length > 0"
         class="flex flex-col gap-1"
-        aria-label="Próximas llegadas"
+        :aria-label="t('stopItem.upcomingArrivals')"
       >
         <li
           v-for="(arrival, index) in visibleArrivals"

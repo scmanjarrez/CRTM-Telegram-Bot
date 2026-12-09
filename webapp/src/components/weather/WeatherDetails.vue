@@ -13,6 +13,7 @@ import {
   Thermometer,
 } from "@lucide/vue";
 import type { WeatherSnapshotDto } from "@/api/types";
+import { t } from "@/i18n";
 import {
   compassPoint,
   formatClock,
@@ -69,11 +70,11 @@ const tiles = computed<DetailTile[]>(() => {
     }
     const gust = formatKmh(n.windGust);
     if (gust !== null) {
-      footerParts.push(`racha ${gust}`);
+      footerParts.push(t("weather.gust", { gust }));
     }
     result.push({
       key: "wind",
-      label: "Viento",
+      label: t("weather.wind"),
       icon: Navigation2,
       value: windValue,
       footer: footerParts.length > 0 ? footerParts.join(" · ") : null,
@@ -89,7 +90,7 @@ const tiles = computed<DetailTile[]>(() => {
   if (n.uvi !== null && uv !== null) {
     result.push({
       key: "uv",
-      label: "Índice UV",
+      label: t("weather.uvIndex"),
       icon: Sun,
       value: String(Math.round(n.uvi)),
       footer: uv.label,
@@ -101,7 +102,7 @@ const tiles = computed<DetailTile[]>(() => {
   if (humidity !== null) {
     result.push({
       key: "humidity",
-      label: "Humedad",
+      label: t("weather.humidity"),
       icon: Droplet,
       value: humidity,
       footer: null,
@@ -113,7 +114,7 @@ const tiles = computed<DetailTile[]>(() => {
   if (dewPoint !== null) {
     result.push({
       key: "dewPoint",
-      label: "Punto de rocío",
+      label: t("weather.dewPoint"),
       icon: Thermometer,
       value: dewPoint,
       footer: null,
@@ -125,7 +126,7 @@ const tiles = computed<DetailTile[]>(() => {
   if (pressure !== null) {
     result.push({
       key: "pressure",
-      label: "Presión",
+      label: t("weather.pressure"),
       icon: Gauge,
       value: pressure,
       footer: null,
@@ -137,7 +138,7 @@ const tiles = computed<DetailTile[]>(() => {
   if (visibility !== null) {
     result.push({
       key: "visibility",
-      label: "Visibilidad",
+      label: t("weather.visibility"),
       icon: Eye,
       value: visibility,
       footer: null,
@@ -149,7 +150,7 @@ const tiles = computed<DetailTile[]>(() => {
   if (clouds !== null) {
     result.push({
       key: "clouds",
-      label: "Nubosidad",
+      label: t("weather.clouds"),
       icon: Cloud,
       value: clouds,
       footer: null,
@@ -161,10 +162,13 @@ const tiles = computed<DetailTile[]>(() => {
   if (rain !== null) {
     result.push({
       key: "rain",
-      label: "Precipitación",
+      label: t("weather.precipitation"),
       icon: CloudRain,
       value: rain,
-      footer: n.snow !== null && n.snow > 0 ? `Nieve ${formatMm(n.snow)}` : null,
+      footer:
+        n.snow !== null && n.snow > 0
+          ? t("weather.snow", { value: formatMm(n.snow) ?? "" })
+          : null,
       footerClass: DEFAULT_FOOTER_CLASS,
     });
   }
@@ -228,7 +232,7 @@ const showSun = computed(
         <summary
           class="flex min-h-11 cursor-pointer items-center px-1 text-footnote font-medium text-hint"
         >
-          Más detalles
+          {{ t("weather.moreDetails") }}
         </summary>
         <div class="grid grid-cols-2 gap-3">
           <UiCard
@@ -258,7 +262,7 @@ const showSun = computed(
     </UiCard>
 
     <ListGroup v-if="today && showSun">
-      <ListRow v-if="sunriseTime !== null" title="Amanecer">
+      <ListRow v-if="sunriseTime !== null" :title="t('weather.sunrise')">
         <template #leading>
           <Sunrise :size="20" class="shrink-0 text-brand" aria-hidden="true" />
         </template>
@@ -266,7 +270,7 @@ const showSun = computed(
           <span class="tabular-nums text-hint">{{ sunriseTime }}</span>
         </template>
       </ListRow>
-      <ListRow v-if="sunsetTime !== null" title="Atardecer">
+      <ListRow v-if="sunsetTime !== null" :title="t('weather.sunset')">
         <template #leading>
           <Sunset :size="20" class="shrink-0 text-brand" aria-hidden="true" />
         </template>

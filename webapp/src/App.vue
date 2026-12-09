@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useRoute, useRouter, RouterLink, RouterView } from "vue-router";
 import { TrainFront } from "@lucide/vue";
 import { TABS, type TabDef } from "@/router";
+import { t } from "@/i18n";
 import { haptic, setBackButton } from "@/telegram";
 import UiToast from "@/components/ui/UiToast.vue";
 import { useToast } from "@/composables/useToast";
@@ -153,7 +154,7 @@ onBeforeUnmount(() => {
   <div class="flex h-dvh flex-col bg-bg text-text lg:flex-row">
     <!-- Escritorio (lg+): barra lateral fija con marca y pestañas -->
     <aside
-      aria-label="Navegación lateral"
+      :aria-label="t('nav.sideAria')"
       class="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-[248px] lg:flex-col lg:gap-2 lg:bg-surface lg:px-4 lg:py-6"
     >
       <div class="mb-4 flex items-center gap-3 px-2">
@@ -180,7 +181,7 @@ onBeforeUnmount(() => {
         @click="onTabClick(tab)"
       >
         <component :is="tab.icon" :size="22" aria-hidden="true" />
-        <span class="truncate">{{ tab.label }}</span>
+        <span class="truncate">{{ t(tab.labelKey) }}</span>
       </RouterLink>
     </aside>
 
@@ -202,7 +203,7 @@ onBeforeUnmount(() => {
     <nav
       v-if="showTabs"
       v-show="!keyboardOpen"
-      aria-label="Navegación principal"
+      :aria-label="t('nav.mainAria')"
       class="fixed inset-x-4 z-50 flex h-[60px] items-center gap-1 rounded-full border-[0.5px] border-separator bg-surface p-1 shadow-float backdrop-blur-xl supports-[backdrop-filter]:bg-material lg:hidden"
       style="bottom: calc(env(safe-area-inset-bottom) + 12px)"
     >
@@ -221,7 +222,7 @@ onBeforeUnmount(() => {
       >
         <component :is="tab.icon" :size="20" :stroke-width="2" aria-hidden="true" />
         <span class="max-w-full truncate text-[11px] font-semibold leading-none">{{
-          tab.label
+          t(tab.labelKey)
         }}</span>
       </RouterLink>
     </nav>

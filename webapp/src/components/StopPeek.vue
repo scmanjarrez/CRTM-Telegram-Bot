@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import type { NearbyStopDto } from '@/api/types'
 import LineBadge from '@/components/LineBadge.vue'
+import { t, tn } from '@/i18n'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiMarquee from '@/components/ui/UiMarquee.vue'
 import { TRANSPORT_ICON, TRANSPORT_LABEL, hasLines, stopPath } from '@/lib/transports'
@@ -22,8 +23,8 @@ const visibleLines = computed(() => props.stop.lines.slice(0, MAX_BADGES))
 const hiddenCount = computed(() => Math.max(0, props.stop.lines.length - MAX_BADGES))
 const linesLabel = computed(() => {
   const n = props.stop.lines.length
-  if (n === 0) return 'Sin líneas'
-  return n === 1 ? '1 línea' : `${n} líneas`
+  if (n === 0) return t('peek.noLines')
+  return tn('peek.lines', n)
 })
 
 const circleStyle = computed(() => ({
@@ -75,6 +76,6 @@ function openArrivals(): void {
       </span>
     </div>
 
-    <UiButton variant="primary" block @click="openArrivals">{{ transport === 'bicimad' ? 'Ver estación' : 'Ver llegadas' }}</UiButton>
+    <UiButton variant="primary" block @click="openArrivals">{{ transport === 'bicimad' ? t('peek.viewStation') : t('peek.viewArrivals') }}</UiButton>
   </div>
 </template>

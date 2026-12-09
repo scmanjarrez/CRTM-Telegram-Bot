@@ -3,6 +3,7 @@ import { LocateFixed } from "@lucide/vue";
 import { h, onBeforeUnmount, onMounted, ref, render, watch } from "vue";
 import type * as Leaflet from "leaflet";
 import type { Transport } from "@/api/types";
+import { t } from "@/i18n";
 import { TRANSPORT_COLOR, TRANSPORT_GLYPH } from "@/lib/transports";
 
 export interface MapMarker {
@@ -177,7 +178,7 @@ function searchIcon(l: typeof Leaflet): Leaflet.DivIcon {
 function userIcon(l: typeof Leaflet): Leaflet.DivIcon {
   return l.divIcon({
     className: "crtm-me-icon",
-    html: '<div class="crtm-me" role="img" aria-label="Tu ubicación"></div>',
+    html: `<div class="crtm-me" role="img" aria-label="${t("minimap.userLocation")}"></div>`,
     iconSize: [22, 22],
     iconAnchor: [11, 11],
   });
@@ -458,14 +459,14 @@ onBeforeUnmount(() => {
       class="absolute inset-0 flex items-center justify-center p-4 text-center text-sm text-hint"
       role="status"
     >
-      Mapa no disponible
+      {{ t("minimap.unavailable") }}
     </p>
     <button
       v-else
       type="button"
       class="absolute right-3 bottom-20 z-[500] flex h-11 w-11 items-center justify-center rounded-full bg-surface text-text shadow-float outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel"
-      aria-label="Centrar mapa"
-      title="Centrar mapa"
+      :aria-label="t('minimap.center')"
+      :title="t('minimap.center')"
       @click="recenter"
     >
       <LocateFixed :size="20" aria-hidden="true" />

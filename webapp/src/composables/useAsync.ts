@@ -1,5 +1,6 @@
 import { computed, shallowRef, type ComputedRef, type Ref } from 'vue'
 import { ApiError } from '@/api/client'
+import { t } from '@/i18n'
 
 export interface UseAsyncOptions {
   immediate?: boolean
@@ -15,7 +16,7 @@ export interface UseAsyncReturn<T> {
 
 function toApiError(err: unknown): ApiError {
   if (err instanceof ApiError) return err
-  const detail = err instanceof Error ? err.message : 'Error de red.'
+  const detail = err instanceof Error ? err.message : t('errors.network')
   return new ApiError(0, 'network', detail)
 }
 

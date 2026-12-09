@@ -11,6 +11,7 @@ import PlanViewer from "@/components/PlanViewer.vue";
 import SkeletonList from "@/components/SkeletonList.vue";
 import StateViews from "@/components/StateViews.vue";
 import { haptic, openLink } from "@/telegram";
+import { t } from "@/i18n";
 
 type SendState = "idle" | "sending" | "sent" | "error";
 
@@ -102,7 +103,7 @@ onBeforeUnmount(() => {
     <PageHeader
       mode="nav"
       back
-      :title="plan?.name ?? 'Plano'"
+      :title="plan?.name ?? t('plan.title')"
       @back="goBack"
     />
 
@@ -110,7 +111,7 @@ onBeforeUnmount(() => {
       <StateViews
         v-if="!validIdx"
         kind="empty"
-        message="Plano no válido"
+        :message="t('plan.invalid')"
         class="py-10"
       />
 
@@ -125,40 +126,40 @@ onBeforeUnmount(() => {
       <StateViews
         v-else-if="plans.data.value && !plan"
         kind="empty"
-        message="Este plano ya no existe"
+        :message="t('plan.gone')"
         class="py-10"
       />
 
       <div v-else-if="plan?.kind === 'pdf'" class="flex flex-col gap-4 px-4 py-6">
         <UiCard variant="inset" class="flex flex-col gap-3">
           <p class="text-sm text-text">
-            Los planos en PDF no se visualizan aquí. Envíalo al chat o ábrelo en el navegador.
+            {{ t("plan.pdfHint") }}
           </p>
           <UiButton
             block
             :loading="sendState === 'sending'"
-            aria-label="Enviar el plano al chat"
+            :aria-label="t('plan.sendAria')"
             @click="sendToChat"
           >
             <template #icon>
               <Send :size="18" aria-hidden="true" />
             </template>
-            {{ sendState === "sent" ? "Enviado ✓" : "Enviar al chat" }}
+            {{ sendState === "sent" ? t("plan.sent") : t("plan.send") }}
           </UiButton>
           <UiButton
             v-if="plan.directUrl"
             block
             variant="secondary"
-            aria-label="Abrir el enlace del plano"
+            :aria-label="t('plan.openLinkAria')"
             @click="openLink(plan.directUrl)"
           >
             <template #icon>
               <ExternalLink :size="18" aria-hidden="true" />
             </template>
-            Abrir enlace
+            {{ t("plan.openLink") }}
           </UiButton>
           <p v-if="sendState === 'error'" class="text-sm text-danger" role="alert">
-            No se pudo enviar el plano
+            {{ t("plan.sendError") }}
           </p>
         </UiCard>
       </div>
@@ -172,7 +173,7 @@ onBeforeUnmount(() => {
       <StateViews
         v-else-if="decodeFailed"
         kind="error"
-        message="No se pudo mostrar el plano."
+        :message="t('plan.decodeError')"
         @retry="retry"
       />
 
@@ -182,7 +183,7 @@ onBeforeUnmount(() => {
         :src="objectUrl"
         :width="size.width"
         :height="size.height"
-        :alt="`Plano ${plan.name}`"
+        :alt="t('plan.alt', { name: plan.name })"
         class="h-full"
       />
 

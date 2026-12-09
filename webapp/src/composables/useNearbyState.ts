@@ -1,7 +1,11 @@
-import { reactive } from 'vue'
+import { reactive, watch } from 'vue'
 import type { Transport } from '@/api/types'
 import type { GeoCoords } from '@/composables/useGeo'
+import { RADII, radius as defaultRadius, type Radius } from '@/composables/useSettings'
 import { TRANSPORT_ORDER } from '@/lib/transports'
+
+export { RADII }
+export type { Radius }
 
 export type OriginKind = 'me' | 'tap' | 'zone' | 'stop'
 
@@ -16,9 +20,6 @@ export interface SearchPoint extends GeoCoords {
 
 export type SheetState = 'peek' | 'half' | 'full'
 
-export const RADII = [300, 500, 1000] as const
-export type Radius = (typeof RADII)[number]
-
 export interface NearbyViewState {
   point: SearchPoint | null
   radius: Radius
@@ -31,7 +32,7 @@ export interface NearbyViewState {
 function defaultState(): NearbyViewState {
   return {
     point: null,
-    radius: 500,
+    radius: defaultRadius.value,
     transports: [...TRANSPORT_ORDER],
     selectedId: null,
     sheetState: 'peek',
@@ -46,3 +47,7 @@ export const nearbyState = reactive<NearbyViewState>(defaultState())
 export function resetNearbyState(): void {
   Object.assign(nearbyState, defaultState())
 }
+
+watch(defaultRadius, (r) => {
+  nearbyState.radius = r
+})

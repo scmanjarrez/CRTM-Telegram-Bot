@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import type { ArrivalDto, Transport } from '@/api/types'
 import LineBadge from '@/components/LineBadge.vue'
+import { t } from '@/i18n'
 import CountdownTime from '@/components/ui/CountdownTime.vue'
 import { useCountdown } from '@/composables/useCountdown'
 
@@ -21,8 +22,8 @@ const fetchedAtValue = computed(() => props.fetchedAt ?? fetchedAt)
 
 const platformLabel = computed<string | null>(() => {
   if (!props.arrival.platform) return null
-  if (props.transport === 'metro') return `Andén ${props.arrival.platform}`
-  if (props.transport === 'cercanias') return `Vía ${props.arrival.platform}`
+  if (props.transport === 'metro') return t('arrival.platform', { platform: props.arrival.platform })
+  if (props.transport === 'cercanias') return t('arrival.track', { platform: props.arrival.platform })
   return null
 })
 
@@ -44,7 +45,7 @@ const timeClass = computed<string>(() => (arriving.value ? 'text-success' : 'tex
     <LineBadge v-if="!hideLine" :transport="transport" :line="arrival.line" size="lg" />
     <div class="min-w-0 flex-1">
       <p v-if="hideLine" class="line-clamp-2 break-words font-semibold text-text">
-        {{ platformLabel ?? 'Próximo tren' }}
+        {{ platformLabel ?? t('arrival.nextTrain') }}
       </p>
       <template v-else>
         <p class="line-clamp-2 break-words font-semibold text-text">{{ arrival.destination }}</p>

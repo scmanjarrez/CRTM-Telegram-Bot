@@ -5,6 +5,7 @@ import { ExternalLink, Info, Map as MapIcon, Send } from "@lucide/vue";
 import { api } from "@/api/client";
 import type { PlanDto } from "@/api/types";
 import { useAsync } from "@/composables/useAsync";
+import { t } from "@/i18n";
 import PageHeader from "@/components/ui/PageHeader.vue";
 import UiCard from "@/components/ui/UiCard.vue";
 import ListGroup from "@/components/ui/ListGroup.vue";
@@ -44,12 +45,12 @@ async function sendToChat(plan: PlanDto): Promise<void> {
 
 <template>
   <section class="flex flex-col gap-6 pb-6">
-    <PageHeader title="Planos" back @back="goBack" />
+    <PageHeader :title="t('plans.title')" back @back="goBack" />
 
     <div class="flex flex-col gap-6 px-4 md:px-6">
       <UiCard variant="inset" class="flex items-start gap-3">
         <Info :size="20" aria-hidden="true" class="mt-0.5 shrink-0 text-brand" />
-        <p class="text-sm text-text">Toca un plano para verlo con zoom. Los PDF se envían a tu chat con el bot.</p>
+        <p class="text-sm text-text">{{ t("plans.hint") }}</p>
       </UiCard>
 
       <SkeletonList v-if="plans.loading.value && !plans.data.value" :rows="3" />
@@ -63,7 +64,7 @@ async function sendToChat(plan: PlanDto): Promise<void> {
       <StateViews
         v-else-if="plans.data.value && plans.data.value.length === 0"
         kind="empty"
-        message="No hay planos configurados"
+        :message="t('plans.empty')"
         class="py-10 text-center"
       />
 
@@ -86,21 +87,21 @@ async function sendToChat(plan: PlanDto): Promise<void> {
                 type="button"
                 class="flex min-h-14 min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left active:opacity-80 transition-opacity duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand motion-reduce:transition-none"
                 :disabled="sendState[plan.index] === 'sending'"
-                :aria-label="`Enviar el plano ${plan.name} al chat`"
+                :aria-label="t('plans.sendAria', { name: plan.name })"
                 @click="sendToChat(plan)"
               >
                 <MapIcon :size="24" aria-hidden="true" class="shrink-0 text-brand" />
                 <span class="flex min-w-0 flex-1 flex-col">
                   <span class="font-semibold break-words text-text">{{ plan.name }}</span>
-                  <span class="text-xs text-hint">PDF: se envía al chat</span>
+                  <span class="text-xs text-hint">{{ t("plans.pdfHint") }}</span>
                   <span
                     v-if="sendState[plan.index] === 'sending'"
                     class="text-xs text-hint"
-                  >Enviando…</span>
+                  >{{ t("plans.sending") }}</span>
                   <span
                     v-else-if="sendState[plan.index] === 'sent'"
                     class="text-xs text-success"
-                  >Enviado ✓</span>
+                  >{{ t("plans.sent") }}</span>
                 </span>
                 <Send :size="16" aria-hidden="true" class="shrink-0 text-hint" />
               </button>
@@ -109,7 +110,7 @@ async function sendToChat(plan: PlanDto): Promise<void> {
                 v-if="plan.directUrl"
                 type="button"
                 class="mr-2 flex size-11 shrink-0 items-center justify-center rounded-[14px] text-hint active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-                :aria-label="`Abrir el plano ${plan.name}`"
+                :aria-label="t('plans.openAria', { name: plan.name })"
                 @click="openLink(plan.directUrl)"
               >
                 <ExternalLink :size="20" aria-hidden="true" />
@@ -121,7 +122,7 @@ async function sendToChat(plan: PlanDto): Promise<void> {
               class="px-4 pb-3 text-sm text-danger"
               role="alert"
             >
-              No se pudo enviar el plano
+              {{ t("plans.sendError") }}
             </p>
           </li>
         </template>

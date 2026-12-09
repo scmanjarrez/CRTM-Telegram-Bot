@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { t } from "@/i18n";
 
 export type SheetState = "peek" | "half" | "full";
 
@@ -201,7 +202,7 @@ onBeforeUnmount(() => {
       :role="desktop ? undefined : 'button'"
       :tabindex="desktop ? undefined : 0"
       :aria-expanded="desktop ? undefined : modelValue !== 'peek'"
-      aria-label="Desplegar o contraer panel"
+      :aria-label="t('ui.togglePanel')"
       @pointerdown="onPointerDown"
       @pointermove="onPointerMove"
       @pointerup="onPointerUp"

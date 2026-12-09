@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ChevronLeft } from "@lucide/vue";
 import UiMarquee from "@/components/ui/UiMarquee.vue";
+import { t } from "@/i18n";
 import { hasNativeBack } from "@/telegram";
 
 withDefaults(
@@ -46,7 +47,7 @@ const emit = defineEmits<{ back: [] }>();
           v-if="back && !hasNativeBack()"
           type="button"
           class="flex h-[44px] w-[44px] items-center justify-center text-brand"
-          aria-label="Atrás"
+          :aria-label="t('common.back')"
           @click="emit('back')"
         >
           <ChevronLeft :size="24" aria-hidden="true" />

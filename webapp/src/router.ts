@@ -4,16 +4,16 @@ import HomeView from '@/views/HomeView.vue'
 
 export interface TabDef {
   id: 'inicio' | 'buscar' | 'cerca' | 'mas'
-  label: string
+  labelKey: string
   path: string
   icon: typeof Home
 }
 
 export const TABS: readonly TabDef[] = [
-  { id: 'inicio', label: 'Inicio', path: '/', icon: Home },
-  { id: 'buscar', label: 'Buscar', path: '/buscar', icon: Search },
-  { id: 'cerca', label: 'Cerca', path: '/cerca', icon: MapPin },
-  { id: 'mas', label: 'Más', path: '/mas', icon: Menu },
+  { id: 'inicio', labelKey: 'nav.home', path: '/', icon: Home },
+  { id: 'buscar', labelKey: 'nav.search', path: '/buscar', icon: Search },
+  { id: 'cerca', labelKey: 'nav.nearby', path: '/cerca', icon: MapPin },
+  { id: 'mas', labelKey: 'nav.more', path: '/mas', icon: Menu },
 ]
 
 const routes: RouteRecordRaw[] = [

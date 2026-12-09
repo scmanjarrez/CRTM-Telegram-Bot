@@ -1,6 +1,7 @@
 import { h, type Component, type FunctionalComponent } from 'vue'
 import { Bike, Bus, BusFront, TrainFront, TrainTrack } from '@lucide/vue'
 import type { Transport } from '@/api/types'
+import { t } from '@/i18n'
 import metroUrl from '@/assets/transports/metro.svg'
 import emtUrl from '@/assets/transports/emt.svg'
 import cercaniasUrl from '@/assets/transports/cercanias.svg'
@@ -63,11 +64,21 @@ export const TRANSPORT_COLOR: Record<Transport, string> = {
 }
 
 export const STOP_NOUN: Record<Transport, string> = {
-  bicimad: 'estación',
-  metro: 'estación',
-  cercanias: 'estación',
-  emt: 'parada',
-  interurbanos: 'parada',
+  get bicimad() {
+    return t('common.station')
+  },
+  get metro() {
+    return t('common.station')
+  },
+  get cercanias() {
+    return t('common.station')
+  },
+  get emt() {
+    return t('common.stop')
+  },
+  get interurbanos() {
+    return t('common.stop')
+  },
 }
 
 export function isTransport(v: string): v is Transport {

@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { RefreshCw } from "@lucide/vue";
 import { haptic } from "@/telegram";
+import { t } from "@/i18n";
 
 const props = defineProps<{
   refresh: () => Promise<void>;
@@ -147,7 +148,7 @@ onBeforeUnmount(() => {
   <div ref="root" class="relative">
     <div
       role="status"
-      :aria-label="refreshing ? 'Actualizando' : 'Suelta para actualizar'"
+      :aria-label="refreshing ? t('ui.refreshing') : t('ui.pullToRefresh')"
       :aria-hidden="!indicatorVisible"
       class="pointer-events-none absolute left-1/2 top-0 z-10 flex size-11 items-center justify-center rounded-full bg-surface text-brand shadow-float transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none"
       :class="indicatorVisible ? 'opacity-100' : 'opacity-0'"

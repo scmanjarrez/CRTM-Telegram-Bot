@@ -3,6 +3,7 @@ import { LocateFixed } from '@lucide/vue'
 import type * as Leaflet from 'leaflet'
 import { computed, onBeforeUnmount, ref, toRef, watch } from 'vue'
 import type { NearbyStopDto, Transport } from '@/api/types'
+import { t } from '@/i18n'
 import { useLeafletBase } from '@/composables/useLeafletBase'
 import { type MapView, useMapStops } from '@/composables/useMapStops'
 import { lineColor } from '@/lib/lineColors'
@@ -71,9 +72,9 @@ let themeObserver: MutationObserver | null = null
 const notice = computed<string | null>(() => {
   if (needsZoom.value) {
     const onlyBicimad = props.transports.length === 1 && props.transports[0] === 'bicimad'
-    return onlyBicimad ? 'Acerca el mapa para ver las estaciones' : 'Acerca el mapa para ver más paradas de bus'
+    return onlyBicimad ? t('map.zoomForStations') : t('map.zoomForBus')
   }
-  if (truncated.value) return 'Hay más paradas: acerca el mapa'
+  if (truncated.value) return t('map.moreStops')
   return null
 })
 const noticeVisible = ref(false)
@@ -350,7 +351,7 @@ onBeforeUnmount(() => {
       class="absolute inset-0 flex items-center justify-center p-4 text-center text-sm text-hint"
       role="status"
     >
-      Mapa no disponible
+      {{ t('map.unavailable') }}
     </p>
     <p
       v-show="noticeVisible && notice !== null && !failed"
@@ -366,8 +367,8 @@ onBeforeUnmount(() => {
       v-if="(userLocation || locatable) && !failed"
       type="button"
       class="absolute right-3 bottom-20 z-[500] flex h-11 w-11 items-center justify-center rounded-full bg-surface text-text shadow-float outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel"
-      aria-label="Centrar mapa"
-      title="Centrar mapa"
+      :aria-label="t('map.center')"
+      :title="t('map.center')"
       @click="onLocate"
     >
       <LocateFixed :size="20" aria-hidden="true" />

@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { History, Star, Trash2 } from '@lucide/vue'
+import { t } from '@/i18n'
 import { api } from '@/api/client'
 import type { ArrivalDto, RouteMatchDto, StationRefDto, Transport } from '@/api/types'
 import { useAsync } from '@/composables/useAsync'
@@ -29,7 +30,7 @@ import {
 
 const CODE_PATTERN = /^[A-Za-z0-9]{1,5}$/
 const DIGIT_PATTERN = /^\d$/
-const LINE_PREFIX_PATTERN = /^l[ií]nea\s+/i
+const LINE_PREFIX_PATTERN = /^(?:l[ií]nea|line)\s+/i
 const RAIL_TRANSPORTS: readonly Transport[] = ['metro', 'cercanias']
 
 const RECENT_KEY = 'crtm-recent-searches'
@@ -101,9 +102,9 @@ const filterLineCodes = computed<string[] | null>(() => {
 })
 
 const linesHeader = computed<string | null>(() => {
-  const t = transport.value
-  return term.value.length === 0 && t !== null && hasLines(t)
-    ? `Líneas de ${TRANSPORT_LABEL[t]}`
+  const current = transport.value
+  return term.value.length === 0 && current !== null && hasLines(current)
+    ? t('search.linesOf', { transport: TRANSPORT_LABEL[current] })
     : null
 })
 
@@ -236,7 +237,7 @@ function fillQuery(value: string): void {
 
 // Los ejemplos numéricos son líneas: se muestran con etiqueta, pero rellenan solo el número.
 function exampleLabel(value: string): string {
-  return /^\d+$/.test(value) ? `Línea ${value}` : value
+  return /^\d+$/.test(value) ? t('common.lineCode', { code: value }) : value
 }
 
 // Los ejemplos que ya aparecen en recientes se omiten para no repetirlos.
@@ -246,9 +247,10 @@ const examples = computed<readonly string[]>(() => {
   return base.filter((v) => !seen.has(v.toLowerCase()))
 })
 
-const emptyMessage = computed(
-  () =>
-    `Sin resultados para «${term.value}»${transport.value !== null ? ` en ${TRANSPORT_LABEL[transport.value]}` : ''}.`,
+const emptyMessage = computed(() =>
+  transport.value !== null
+    ? t('search.noResultsIn', { term: term.value, transport: TRANSPORT_LABEL[transport.value] })
+    : t('search.noResults', { term: term.value }),
 )
 
 function favoriteAlias(stop: StationRefDto): string | undefined {
@@ -282,7 +284,7 @@ async function undoRemove(stop: StationRefDto, alias: string): Promise<void> {
   try {
     await favorites.rename(stop, alias)
   } catch {
-    toast.show({ message: 'No se pudo deshacer' })
+    toast.show({ message: t('search.undoError') })
   }
 }
 
@@ -294,11 +296,11 @@ async function toggleFavorite(stop: StationRefDto): Promise<void> {
   const now = await favorites.toggle(stop)
   if (now === was) return
   if (now) {
-    toast.show({ message: 'Guardado en favoritos' })
+    toast.show({ message: t('search.saved') })
   } else {
     toast.show({
-      message: 'Quitado de favoritos',
-      actionLabel: 'Deshacer',
+      message: t('search.removed'),
+      actionLabel: t('common.undo'),
       onAction: () => void undoRemove(stop, alias),
     })
   }
@@ -408,18 +410,18 @@ onBeforeUnmount(clearRecentTimer)
 
 <template>
   <section class="flex flex-col gap-4 pb-6 md:gap-6">
-    <PageHeader title="Buscar" />
+    <PageHeader :title="t('common.search')" />
 
     <div class="sticky top-0 z-10 flex flex-col gap-3 bg-bg px-4 pt-2 pb-3 md:px-6">
-      <SearchBox v-model="query" placeholder="Parada o línea" autofocus />
+      <SearchBox v-model="query" :placeholder="t('search.placeholder')" autofocus />
 
       <div
         class="flex flex-wrap gap-x-2 gap-y-1.5"
         role="group"
-        aria-label="Filtrar por transporte"
+        :aria-label="t('search.filterAria')"
       >
         <UiChip compact :selected="transport === null" :aria-pressed="transport === null" @click="transport = null">
-          Todos
+          {{ t('search.all') }}
         </UiChip>
         <UiChip
           v-for="t in TRANSPORT_ORDER"
@@ -440,7 +442,7 @@ onBeforeUnmount(clearRecentTimer)
     <div class="flex flex-col gap-6 px-4 md:px-6">
       <!-- Estado sin consulta: ejemplos y búsquedas recientes -->
       <template v-if="term.length === 0">
-        <section v-if="linesHeader !== null" aria-label="Líneas del filtro" class="flex flex-col gap-2">
+        <section v-if="linesHeader !== null" :aria-label="t('search.filterLinesAria')" class="flex flex-col gap-2">
           <SkeletonList v-if="filterLines.loading.value && filterLineCodes === null" :rows="2" />
           <StateViews
             v-else-if="filterLines.error.value && filterLineCodes === null"
@@ -451,7 +453,7 @@ onBeforeUnmount(clearRecentTimer)
             <ListRow
               v-for="code in filterLineCodes"
               :key="code"
-              :title="`Línea ${code}`"
+              :title="t('common.lineCode', { code })"
               :to="`/linea/${transport}/${encodeURIComponent(code)}`"
               chevron
             >
@@ -463,7 +465,7 @@ onBeforeUnmount(clearRecentTimer)
         </section>
 
         <section v-if="examples.length > 0" aria-labelledby="search-examples-title" class="flex flex-col gap-2">
-          <h2 id="search-examples-title" class="px-1 text-footnote text-hint">Prueba con…</h2>
+          <h2 id="search-examples-title" class="px-1 text-footnote text-hint">{{ t('search.tryWith') }}</h2>
           <ul class="flex flex-wrap gap-2">
             <li v-for="example in examples" :key="example">
               <UiChip as="button" @click="fillQuery(example)">
@@ -479,15 +481,15 @@ onBeforeUnmount(clearRecentTimer)
           class="flex flex-col gap-2"
         >
           <div class="flex items-center justify-between gap-2 px-1">
-            <h2 id="search-recent-title" class="text-footnote text-hint">Búsquedas recientes</h2>
+            <h2 id="search-recent-title" class="text-footnote text-hint">{{ t('search.recent') }}</h2>
             <button
               type="button"
-              aria-label="Borrar búsquedas recientes"
+              :aria-label="t('search.clearRecentAria')"
               class="inline-flex min-h-11 items-center gap-1 rounded-control px-3 text-footnote font-medium text-brand transition-opacity duration-150 ease-out active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel"
               @click="clearRecent"
             >
               <Trash2 class="size-4" aria-hidden="true" />
-              <span>Borrar</span>
+              <span>{{ t('search.clear') }}</span>
             </button>
           </div>
           <ListGroup>
@@ -501,7 +503,7 @@ onBeforeUnmount(clearRecentTimer)
       </template>
 
       <p v-else-if="!eligible" class="px-1 py-6 text-center text-sm text-hint">
-        Escribe el nombre de una parada o el número de una línea.
+        {{ t('search.typeHint') }}
       </p>
 
       <template v-else>
@@ -510,7 +512,7 @@ onBeforeUnmount(clearRecentTimer)
           aria-labelledby="search-routes-title"
           class="flex flex-col gap-2"
         >
-          <h2 id="search-routes-title" class="px-1 text-footnote text-hint">Líneas</h2>
+          <h2 id="search-routes-title" class="px-1 text-footnote text-hint">{{ t('search.lines') }}</h2>
 
           <SkeletonList v-if="routes.loading.value" :rows="1" />
           <StateViews
@@ -522,7 +524,7 @@ onBeforeUnmount(clearRecentTimer)
             <ListRow
               v-for="line in railLineMatches"
               :key="`${line.transport}-${line.code}`"
-              :title="`Línea ${line.code}`"
+              :title="t('common.lineCode', { code: line.code })"
               :subtitle="TRANSPORT_LABEL[line.transport]"
               chevron
               :to="`/linea/${line.transport}/${encodeURIComponent(line.code)}`"
@@ -553,7 +555,7 @@ onBeforeUnmount(clearRecentTimer)
           @retry="search.run"
         />
         <p v-else-if="isRouteCode && visibleRoutes.length > 0 && results.length === 0" class="px-1 text-sm text-hint">
-          Sin paradas con ese nombre. Abre una línea para ver sus paradas.
+          {{ t('search.noStopsForLine') }}
         </p>
         <div
           v-else-if="results.length === 0 && visibleRoutes.length === 0 && railLineMatches.length === 0"
@@ -561,10 +563,10 @@ onBeforeUnmount(clearRecentTimer)
         >
           <StateViews kind="empty" :message="emptyMessage" />
           <UiButton v-if="transport !== null" variant="secondary" block @click="transport = null">
-            Buscar en todos los transportes
+            {{ t('search.searchAll') }}
           </UiButton>
           <p v-else class="text-sm text-hint text-center">
-            Prueba con otro nombre o abre Metro › Líneas.
+            {{ t('search.tryOther') }}
           </p>
         </div>
         <template v-else-if="results.length > 0">
@@ -604,7 +606,7 @@ onBeforeUnmount(clearRecentTimer)
                 <button
                   type="button"
                   :aria-pressed="isStopFavorite(stop)"
-                  :aria-label="isStopFavorite(stop) ? 'Quitar de favoritos' : 'Guardar en favoritos'"
+                  :aria-label="isStopFavorite(stop) ? t('search.removeFavAria') : t('search.addFavAria')"
                   :class="[
                     'mt-1.5 mr-1 flex size-11 shrink-0 items-center justify-center rounded-control transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel',
                     isStopFavorite(stop) ? 'text-brand' : 'text-hint',
@@ -621,7 +623,7 @@ onBeforeUnmount(clearRecentTimer)
               class="min-h-11 w-full rounded-control text-footnote font-medium text-brand transition-opacity duration-150 ease-out active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel"
               @click="expandGroup(group.transport)"
             >
-              Ver {{ group.hidden }} más en {{ TRANSPORT_LABEL[group.transport] }}
+              {{ t('search.showMore', { count: group.hidden, transport: TRANSPORT_LABEL[group.transport] }) }}
             </button>
           </div>
         </template>

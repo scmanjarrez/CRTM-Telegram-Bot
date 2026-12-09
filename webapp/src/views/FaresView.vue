@@ -9,6 +9,7 @@ import UiCard from "@/components/ui/UiCard.vue";
 import SkeletonList from "@/components/SkeletonList.vue";
 import StateViews from "@/components/StateViews.vue";
 import { openLink } from "@/telegram";
+import { t, bcp47 } from "@/i18n";
 
 const router = useRouter();
 
@@ -45,7 +46,7 @@ const validFromText = computed(() => {
   if (!raw) return "";
   const date = new Date(raw);
   if (Number.isNaN(date.getTime())) return raw;
-  return date.toLocaleDateString("es-ES", {
+  return date.toLocaleDateString(bcp47.value, {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -64,20 +65,20 @@ const allPending = computed(() => {
 
 <template>
   <section class="flex flex-col gap-4 pb-6 md:gap-6">
-    <PageHeader title="Tarifas" back @back="goBack">
+    <PageHeader :title="t('fares.title')" back @back="goBack">
       <div class="mt-2 flex flex-col items-start gap-1">
         <p v-if="validFromText && !allPending" class="text-sm text-hint">
-          Vigentes desde {{ validFromText }}
+          {{ t("fares.validFrom", { date: validFromText }) }}
         </p>
         <button
           v-if="fares.data.value && !allPending"
           type="button"
           class="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-brand active:opacity-80"
-          aria-label="Abrir la fuente oficial de las tarifas"
+          :aria-label="t('fares.openSource')"
           @click="openLink(fares.data.value.source)"
         >
           <ExternalLink :size="16" aria-hidden="true" />
-          Fuente oficial
+          {{ t("fares.officialSource") }}
         </button>
       </div>
     </PageHeader>
@@ -98,16 +99,16 @@ const allPending = computed(() => {
 
       <UiCard v-else-if="fares.data.value && allPending" variant="panel" padding="sm">
         <p class="text-sm text-text">
-          Aún no tenemos los precios actualizados. Consúltalos en la fuente oficial.
+          {{ t("fares.noPrices") }}
         </p>
         <button
           type="button"
           class="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-brand active:opacity-80"
-          aria-label="Abrir la fuente oficial de las tarifas"
+          :aria-label="t('fares.openSource')"
           @click="openLink(fares.data.value.source)"
         >
           <ExternalLink :size="16" aria-hidden="true" />
-          Fuente oficial
+          {{ t("fares.officialSource") }}
         </button>
       </UiCard>
 

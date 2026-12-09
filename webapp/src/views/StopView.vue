@@ -23,6 +23,7 @@ import { useToast } from '@/composables/useToast'
 import { formatClock, prettifyName } from '@/lib/format'
 import { hasLines, isTransport, STOP_NOUN, TRANSPORT_LABEL } from '@/lib/transports'
 import { haptic, hasNativeBack, openLink } from '@/telegram'
+import { t, tn } from '@/i18n'
 
 const POLL_INTERVAL_MS = 30_000
 
@@ -41,7 +42,7 @@ const isBici = computed(() => transport.value === 'bicimad')
 
 function requireTransport(): Transport {
   if (transport.value === null) {
-    throw new ApiError(400, 'invalid_transport', 'Transporte no válido.')
+    throw new ApiError(400, 'invalid_transport', t('stop.invalidTransport'))
   }
   return transport.value
 }
@@ -63,7 +64,7 @@ const arrivals = useAsync(
     let timer: ReturnType<typeof setTimeout> | undefined
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(
-        () => reject(new ApiError(504, 'timeout', 'Tiempo de espera agotado.')),
+        () => reject(new ApiError(504, 'timeout', t('stop.timeout'))),
         ARRIVALS_TIMEOUT_MS,
       )
     })
@@ -130,8 +131,8 @@ const heroLabel = computed(() =>
   nextArrival.value?.seconds !== null &&
   nextArrival.value?.seconds !== undefined &&
   nextArrival.value.seconds >= 7200
-    ? 'Próximo servicio'
-    : 'Próximo',
+    ? t('stop.nextService')
+    : t('stop.next'),
 )
 const otherArrivals = computed<ArrivalDto[]>(() => uniqueArrivals.value.slice(1))
 // Líneas que pasan: las de la ficha y las de las llegadas, sin repetir.
@@ -143,8 +144,8 @@ const passingLines = computed<string[]>(() => {
 
 function platformLabel(arrival: ArrivalDto): string | undefined {
   if (!arrival.platform || transport.value === null) return undefined
-  if (transport.value === 'metro') return `Andén ${arrival.platform}`
-  if (transport.value === 'cercanias') return `Vía ${arrival.platform}`
+  if (transport.value === 'metro') return t('stop.platform', { platform: arrival.platform })
+  if (transport.value === 'cercanias') return t('stop.track', { platform: arrival.platform })
   return undefined
 }
 
@@ -178,13 +179,9 @@ const arrivalsErrorText = computed(() => {
   const timeout =
     arrivals.error.value?.status === 502 || arrivals.error.value?.status === 504
   if (isBici.value) {
-    return timeout
-      ? 'No hemos podido consultar la disponibilidad ahora.'
-      : 'No se pudo actualizar la disponibilidad.'
+    return timeout ? t('stop.errorAvailabilityTimeout') : t('stop.errorAvailability')
   }
-  return timeout
-    ? 'No hemos podido consultar los tiempos ahora.'
-    : 'No se pudieron actualizar las llegadas.'
+  return timeout ? t('stop.errorArrivalsTimeout') : t('stop.errorArrivals')
 })
 
 const editing = ref(false)
@@ -210,7 +207,7 @@ async function undoRemove(stationRef: StationRefDto, alias: string): Promise<voi
     await favs.rename(stationRef, alias)
     haptic('success')
   } catch {
-    toast.show({ message: 'No se pudo deshacer' })
+    toast.show({ message: t('common.undoError') })
   }
 }
 
@@ -223,19 +220,19 @@ async function onToggle(): Promise<void> {
   try {
     const nowFavorite = await favs.toggle(stationRef)
     if (wasFavorite && nowFavorite) {
-      toast.show({ message: 'No se pudo quitar de favoritos' })
+      toast.show({ message: t('stop.removeError') })
     } else if (!wasFavorite && !nowFavorite) {
-      toast.show({ message: 'No se pudo guardar' })
+      toast.show({ message: t('stop.saveError') })
     } else if (nowFavorite) {
       starPop.value += 1
       haptic('success')
-      toast.show({ message: 'Guardado en favoritos', durationMs: 2500 })
+      toast.show({ message: t('stop.savedFavorite'), durationMs: 2500 })
     } else {
       editing.value = false
       haptic('light')
       toast.show({
-        message: 'Quitado de favoritos',
-        actionLabel: 'Deshacer',
+        message: t('stop.removedFavorite'),
+        actionLabel: t('common.undo'),
         onAction: () => void undoRemove(stationRef, alias),
       })
     }
@@ -264,7 +261,7 @@ async function saveRename(): Promise<void> {
     await favs.rename(stationRef, draft.value)
     editing.value = false
   } catch {
-    renameError.value = 'No se pudo guardar el nombre. Inténtalo de nuevo.'
+    renameError.value = t('stop.renameError')
   } finally {
     saving.value = false
   }
@@ -304,7 +301,7 @@ watch(
 
 <template>
   <section class="flex flex-col gap-4 p-4 md:p-6">
-    <StateViews v-if="transport === null" kind="empty" message="Transporte no válido." />
+    <StateViews v-if="transport === null" kind="empty" :message="t('stop.invalidTransport')" />
 
     <template v-else>
       <PageHeader v-if="!hasNativeBack()" mode="nav" back :title="transportLabel" @back="goBack" />
@@ -313,7 +310,7 @@ watch(
 
       <StateViews v-else-if="stop.notStarted.value" kind="not-started" />
 
-      <StateViews v-else-if="isNotFound" kind="empty" message="No existe esta parada." />
+      <StateViews v-else-if="isNotFound" kind="empty" :message="t('stop.notFound')" />
 
       <StateViews v-else-if="stop.error.value && !detail" kind="error" @retry="loadAll" />
 
@@ -330,7 +327,7 @@ watch(
             :class="favorite !== undefined ? 'bg-brand-pastel text-on-brand-pastel' : 'bg-surface-2 text-text'"
             :disabled="toggling || !detail"
             :aria-pressed="favorite !== undefined ? 'true' : 'false'"
-            :aria-label="favorite !== undefined ? 'Quitar de favoritos' : 'Guardar en favoritos'"
+            :aria-label="favorite !== undefined ? t('stop.removeFavorite') : t('stop.addFavorite')"
             @click="onToggle"
           >
             <Star
@@ -350,15 +347,15 @@ watch(
                 <input
                   v-model="draft"
                   type="text"
-                  aria-label="Nuevo nombre de la parada"
+                  :aria-label="t('stop.nameInputAria')"
                   class="min-h-11 w-full rounded-[14px] bg-surface-2 px-3 text-text outline-none focus-visible:ring-2 focus-visible:ring-brand"
                 />
                 <p v-if="renameError" role="alert" class="text-sm text-danger">
                   {{ renameError }}
                 </p>
                 <div class="grid grid-cols-2 gap-2">
-                  <UiButton type="submit" :disabled="saving">Guardar</UiButton>
-                  <UiButton variant="secondary" @click="cancelRename">Cancelar</UiButton>
+                  <UiButton type="submit" :disabled="saving">{{ t('common.save') }}</UiButton>
+                  <UiButton variant="secondary" @click="cancelRename">{{ t('common.cancel') }}</UiButton>
                 </div>
               </form>
             </UiCard>
@@ -366,13 +363,13 @@ watch(
             <section aria-labelledby="arrivals-title" class="flex flex-col gap-3">
               <div class="flex flex-col">
                 <div class="flex min-h-11 items-center justify-between gap-2 px-1">
-                  <h2 id="arrivals-title" class="text-headline text-text">{{ isBici ? 'Disponibilidad' : 'Próximas llegadas' }}</h2>
+                  <h2 id="arrivals-title" class="text-headline text-text">{{ isBici ? t('stop.availability') : t('stop.upcomingArrivals') }}</h2>
                   <UiButton
                     v-if="!arrivals.error.value || nextArrival"
                     variant="ghost"
                     size="sm"
                     class="shrink-0 min-w-11 !size-11 !min-h-11 !p-0"
-                    :aria-label="isBici ? 'Refrescar disponibilidad' : 'Refrescar llegadas'"
+                    :aria-label="isBici ? t('stop.refreshAvailability') : t('stop.refreshArrivals')"
                     :disabled="arrivals.loading.value"
                     @click="arrivals.run"
                   >
@@ -384,19 +381,19 @@ watch(
                   </UiButton>
                 </div>
                 <p v-if="fetchedAt" class="text-footnote text-hint px-1">
-                  Actualizado a las {{ formatClock(fetchedAt) }}{{ isBici ? '' : ' · tiempos estimados' }}
+                  {{ t('stop.updatedAt', { time: formatClock(fetchedAt) }) }}{{ isBici ? '' : t('stop.estimatedSuffix') }}
                 </p>
                 <p
                   v-else-if="arrivals.loading.value && !arrivals.data.value"
                   class="text-footnote text-hint px-1"
                 >
-                  {{ isBici ? 'Consultando disponibilidad…' : 'Consultando tiempos…' }}
+                  {{ isBici ? t('stop.loadingAvailability') : t('stop.loadingArrivals') }}
                 </p>
                 <p
                   v-else-if="!arrivals.loading.value && !arrivals.error.value"
                   class="text-footnote text-hint px-1"
                 >
-                  Sin datos todavía
+                  {{ t('stop.noData') }}
                 </p>
               </div>
 
@@ -422,10 +419,10 @@ watch(
                     class="!min-h-11"
                     @click="arrivals.run"
                   >
-                    Reintentar
+                    {{ t('common.retry') }}
                   </UiButton>
                   <UiButton v-else block variant="secondary" @click="arrivals.run">
-                    Reintentar
+                    {{ t('common.retry') }}
                   </UiButton>
                 </div>
 
@@ -457,7 +454,7 @@ watch(
                     v-if="(transport === 'metro' || transport === 'cercanias') && uniqueArrivals.length === 1"
                     class="px-1 text-footnote text-hint"
                   >
-                    Solo hay un tren previsto ahora.
+                    {{ t('stop.onlyOneTrain') }}
                   </p>
                 </template>
 
@@ -486,11 +483,11 @@ watch(
                   v-else-if="sortedArrivals.length === 0 && !arrivals.error.value && !isBici"
                   class="px-1 py-2 text-sm text-hint"
                 >
-                  No hay llegadas previstas ahora.
+                  {{ t('stop.noArrivals') }}
                 </p>
 
                 <p v-if="hiddenCount > 0" class="px-1 text-footnote text-hint">
-                  {{ hiddenCount === 1 ? '1 servicio sin estimación' : `${hiddenCount} servicios sin estimación` }}
+                  {{ tn('stop.noEstimate', hiddenCount) }}
                 </p>
               </template>
             </section>
@@ -507,15 +504,15 @@ watch(
                     :class="bici.active ? 'bg-success' : 'bg-danger'"
                     aria-hidden="true"
                   />
-                  {{ bici.active ? 'Activa' : 'Inactiva' }}
+                  {{ bici.active ? t('stop.active') : t('stop.inactive') }}
                 </span>
               </div>
 
-              <p class="text-sm text-hint">Dirección: {{ bici.address }}</p>
+              <p class="text-sm text-hint">{{ t('stop.address', { address: bici.address }) }}</p>
 
               <div class="grid grid-cols-2 gap-3">
                 <div class="flex flex-col gap-2 rounded-2xl bg-surface-2 p-3">
-                  <p class="text-footnote text-hint">Bicis</p>
+                  <p class="text-footnote text-hint">{{ t('stop.bikes') }}</p>
                   <p class="text-3xl font-extrabold tabular-nums text-text">
                     {{ bici.bikes }}<span class="text-base font-semibold text-hint">/{{ bici.total }}</span>
                   </p>
@@ -527,7 +524,7 @@ watch(
                   </div>
                 </div>
                 <div class="flex flex-col gap-2 rounded-2xl bg-surface-2 p-3">
-                  <p class="text-footnote text-hint">Anclajes libres</p>
+                  <p class="text-footnote text-hint">{{ t('stop.freeDocks') }}</p>
                   <p class="text-3xl font-extrabold tabular-nums text-text">
                     {{ bici.docks }}<span class="text-base font-semibold text-hint">/{{ bici.total }}</span>
                   </p>
@@ -550,11 +547,11 @@ watch(
                 v-if="favorite !== undefined && !editing"
                 block
                 variant="secondary"
-                aria-label="Renombrar parada"
+                :aria-label="t('stop.renameAria')"
                 @click="startRename"
               >
                 <Pencil :size="18" aria-hidden="true" />
-                Renombrar
+                {{ t('stop.rename') }}
               </UiButton>
               <UiButton
                 block
@@ -563,7 +560,7 @@ watch(
                 @click="openLink(mapsUrl(detail.lat, detail.lon))"
               >
                 <Navigation :size="18" aria-hidden="true" />
-                Cómo llegar
+                {{ t('stop.directions') }}
                 <ExternalLink :size="14" class="text-hint" aria-hidden="true" />
               </UiButton>
             </div>
@@ -584,7 +581,7 @@ watch(
               aria-labelledby="lines-title"
               class="max-lg:order-2 lg:order-3 flex flex-col gap-2"
             >
-              <h2 id="lines-title" class="text-headline text-text">Líneas que pasan</h2>
+              <h2 id="lines-title" class="text-headline text-text">{{ t('stop.linesPassing') }}</h2>
               <div class="flex flex-wrap gap-2">
                 <template v-if="linksToSearch">
                   <RouterLink
@@ -592,7 +589,7 @@ watch(
                     :key="line"
                     :to="{ path: '/buscar', query: { q: line } }"
                     class="inline-flex min-h-11 items-center rounded-md transition duration-200 ease-out active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-                    :aria-label="`Buscar línea ${line}`"
+                    :aria-label="t('stop.searchLine', { line })"
                   >
                     <LineBadge :transport="transport" :line="line" />
                   </RouterLink>
@@ -603,7 +600,7 @@ watch(
                     :key="line"
                     :to="`/linea/${transport}/${encodeURIComponent(line)}`"
                     class="inline-flex min-h-11 items-center rounded-md transition duration-200 ease-out active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-                    :aria-label="`Ver línea ${line}`"
+                    :aria-label="t('stop.viewLine', { line })"
                   >
                     <LineBadge :transport="transport" :line="line" />
                   </RouterLink>
