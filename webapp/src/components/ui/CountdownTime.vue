@@ -97,7 +97,7 @@ const progress = computed<number>(() => {
 })
 
 const textSizeClass = computed<string>(() => {
-  if (props.size === 'lg') return 'text-[28px]'
+  if (props.size === 'lg') return 'text-[40px]'
   if (props.size === 'sm') return 'text-[15px]'
   return 'text-[17px]'
 })

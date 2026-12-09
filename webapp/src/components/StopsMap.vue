@@ -5,12 +5,16 @@ import { computed, onBeforeUnmount, ref, toRef, watch } from 'vue'
 import type { NearbyStopDto, Transport } from '@/api/types'
 import { useLeafletBase } from '@/composables/useLeafletBase'
 import { type MapView, useMapStops } from '@/composables/useMapStops'
+import { lineColor } from '@/lib/lineColors'
 import { TRANSPORT_COLOR } from '@/lib/transports'
 
 interface Point {
   lat: number
   lon: number
 }
+
+const CLUSTER_CELL_PX = 40
+const CLUSTER_MAX_ZOOM = 16
 
 const props = withDefaults(
   defineProps<{
@@ -23,9 +27,11 @@ const props = withDefaults(
     showZoom?: boolean
     extraStops?: NearbyStopDto[]
     followUserOnReady?: boolean
+    locatable?: boolean
   }>(),
   {
     followUserOnReady: false,
+    locatable: false,
     selectedKey: null,
     userLocation: null,
     center: () => ({ lat: 40.4168, lon: -3.7038 }),
@@ -40,6 +46,7 @@ const emit = defineEmits<{
   select: [stop: NearbyStopDto]
   moveend: [view: { lat: number; lon: number; zoom: number }]
   tap: [pos: Point]
+  locate: []
 }>()
 
 const container = ref<HTMLDivElement | null>(null)
@@ -62,7 +69,10 @@ let userLayer: Leaflet.LayerGroup | null = null
 let themeObserver: MutationObserver | null = null
 
 const notice = computed<string | null>(() => {
-  if (needsZoom.value) return 'Acerca el mapa para ver más paradas de bus'
+  if (needsZoom.value) {
+    const onlyBicimad = props.transports.length === 1 && props.transports[0] === 'bicimad'
+    return onlyBicimad ? 'Acerca el mapa para ver las estaciones' : 'Acerca el mapa para ver más paradas de bus'
+  }
   if (truncated.value) return 'Hay más paradas: acerca el mapa'
   return null
 })
@@ -129,18 +139,17 @@ function paintStops(): void {
   const pastel = cssVar('--c-brand-pastel')
   const white = cssVar('--c-surface')
 
-  const painted = new Set<string>()
-  const all = [...stops.value, ...props.extraStops]
-  for (const stop of all) {
-    const key = stopKey(stop)
-    if (painted.has(key)) continue
-    painted.add(key)
-    const selected = key === props.selectedKey
+  const drawStop = (stop: NearbyStopDto): void => {
+    const selected = stopKey(stop) === props.selectedKey
+    const t = stop.ref.transport
+    const single =
+      (t === 'metro' || t === 'cercanias') && stop.lines.length === 1 ? stop.lines[0] : undefined
+    const fill = single !== undefined ? lineColor(t, single).bg : colorOf(t)
     const marker = l.circleMarker([stop.lat, stop.lon], {
       radius: selected ? 10 : 6,
       color: selected ? pastel : white,
       weight: selected ? 3 : 2,
-      fillColor: colorOf(stop.ref.transport),
+      fillColor: fill,
       fillOpacity: 0.9,
     })
     const onClick = (e: Leaflet.LeafletMouseEvent): void => {
@@ -158,6 +167,60 @@ function paintStops(): void {
     hit.on('click', onClick)
     layer.addLayer(hit)
   }
+
+  const painted = new Set<string>()
+  const unique: NearbyStopDto[] = []
+  for (const stop of [...stops.value, ...props.extraStops]) {
+    const key = stopKey(stop)
+    if (painted.has(key)) continue
+    painted.add(key)
+    unique.push(stop)
+  }
+
+  const m = map.value
+  const loose: NearbyStopDto[] = []
+  const cells = new Map<string, NearbyStopDto[]>()
+  for (const stop of unique) {
+    if (m === null || m.getZoom() >= CLUSTER_MAX_ZOOM || stopKey(stop) === props.selectedKey) {
+      loose.push(stop)
+      continue
+    }
+    const p = m.latLngToContainerPoint([stop.lat, stop.lon])
+    const cell = `${Math.floor(p.x / CLUSTER_CELL_PX)},${Math.floor(p.y / CLUSTER_CELL_PX)}`
+    const members = cells.get(cell)
+    if (members) members.push(stop)
+    else cells.set(cell, [stop])
+  }
+
+  for (const members of cells.values()) {
+    if (members.length === 1) {
+      loose.push(...members)
+      continue
+    }
+    if (m === null) continue
+    const lat = members.reduce((sum, s) => sum + s.lat, 0) / members.length
+    const lon = members.reduce((sum, s) => sum + s.lon, 0) / members.length
+    const transports = new Set(members.map((s) => s.ref.transport))
+    const [first] = members
+    const sameTransport = first !== undefined && transports.size === 1
+    const fill = sameTransport ? colorOf(first.ref.transport) : pastel
+    const textColor = sameTransport ? '#ffffff' : cssVar('--c-on-brand-pastel') || '#1c1c1e'
+    const html = `<div style="box-sizing:border-box;width:34px;height:34px;border-radius:50%;border:2px solid ${white};background:${fill};color:${textColor};font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;">${members.length}</div>`
+    const group = l.marker([lat, lon], {
+      icon: l.divIcon({ className: '', iconSize: [34, 34], html }),
+      keyboard: false,
+    })
+    group.on('click', (e: Leaflet.LeafletMouseEvent) => {
+      l.DomEvent.stopPropagation(e)
+      m.fitBounds(
+        l.latLngBounds(members.map((s): [number, number] => [s.lat, s.lon])),
+        { padding: [40, 40], maxZoom: 17 },
+      )
+    })
+    layer.addLayer(group)
+  }
+
+  for (const stop of loose) drawStop(stop)
 }
 
 function paintUser(): void {
@@ -222,6 +285,7 @@ watch(ready, (isReady) => {
   stopLayer = l.layerGroup().addTo(m)
   userLayer = l.layerGroup().addTo(m)
   m.on('moveend', emitView)
+  m.on('zoomend', paintStops)
   m.on('click', (e: Leaflet.LeafletMouseEvent) => {
     emit('tap', { lat: e.latlng.lat, lon: e.latlng.lng })
   })
@@ -254,6 +318,14 @@ function recenter(): void {
     return
   }
   baseRecenter(props.center.lat, props.center.lon, props.zoom)
+}
+
+function onLocate(): void {
+  if (props.userLocation) {
+    recenter()
+    return
+  }
+  emit('locate')
 }
 
 defineExpose({ recenter, flyTo })
@@ -291,12 +363,12 @@ onBeforeUnmount(() => {
       {{ notice }}
     </p>
     <button
-      v-if="userLocation && !failed"
+      v-if="(userLocation || locatable) && !failed"
       type="button"
       class="absolute right-3 bottom-20 z-[500] flex h-11 w-11 items-center justify-center rounded-full bg-surface text-text shadow-float outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel"
       aria-label="Centrar mapa"
       title="Centrar mapa"
-      @click="recenter"
+      @click="onLocate"
     >
       <LocateFixed :size="20" aria-hidden="true" />
     </button>

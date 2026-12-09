@@ -79,6 +79,7 @@ watch(
 
 // Teclado virtual abierto: la barra inferior tapa los resultados en Android.
 const keyboardOpen = ref(false);
+let keyboardSeen = false;
 let keyboardCloseTimer: ReturnType<typeof setTimeout> | undefined;
 
 function isTextField(target: EventTarget | null): boolean {
@@ -103,18 +104,24 @@ function onFocusIn(event: FocusEvent): void {
   if (isTextField(event.target)) {
     clearTimeout(keyboardCloseTimer);
     keyboardOpen.value = viewportKeyboardOpen();
+    keyboardSeen = keyboardOpen.value;
   }
 }
 
 function onViewportResize(): void {
   const active = document.activeElement;
-  if (!viewportKeyboardOpen() && isTextField(active)) {
+  const open = viewportKeyboardOpen();
+  if (open && isTextField(active)) {
+    keyboardSeen = true;
+  }
+  if (!open && keyboardSeen && isTextField(active)) {
     // Teclado cerrado con Atrás: soltar el foco para que vuelva la barra.
+    keyboardSeen = false;
     (active as HTMLElement).blur();
     keyboardOpen.value = false;
     return;
   }
-  keyboardOpen.value = viewportKeyboardOpen() && isTextField(active);
+  keyboardOpen.value = open && isTextField(active);
 }
 
 function onFocusOut(): void {
@@ -122,6 +129,7 @@ function onFocusOut(): void {
   clearTimeout(keyboardCloseTimer);
   keyboardCloseTimer = setTimeout(() => {
     keyboardOpen.value = false;
+    keyboardSeen = false;
   }, 100);
 }
 

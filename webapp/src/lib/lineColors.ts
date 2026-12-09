@@ -43,7 +43,7 @@ const CERCANIAS: Record<string, ColorSpec> = {
 }
 
 const FIXED: Record<Exclude<Transport, 'metro' | 'cercanias'>, ColorSpec> = {
-  emt: { bg: '#D81E1E', fg: '#FFFFFF' },
+  emt: { bg: '#00539F', fg: '#FFFFFF' },
   interurbanos: { bg: '#00843D', fg: '#FFFFFF' },
   bicimad: { bg: '#E30613', fg: '#FFFFFF' },
 }

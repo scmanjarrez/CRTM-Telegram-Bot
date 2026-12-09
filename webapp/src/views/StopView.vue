@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { Bike, Navigation, Pencil, RefreshCw, Star } from '@lucide/vue'
+import { Bike, ExternalLink, Navigation, Pencil, RefreshCw, Star } from '@lucide/vue'
 import { api, ApiError } from '@/api/client'
 import type { ArrivalDto, StationRefDto, Transport } from '@/api/types'
 import LineBadge from '@/components/LineBadge.vue'
@@ -18,6 +18,7 @@ import UiCard from '@/components/ui/UiCard.vue'
 import { useAsync } from '@/composables/useAsync'
 import { useFavorites } from '@/composables/useFavorites'
 import { usePolling } from '@/composables/usePolling'
+import { useRecents } from '@/composables/useRecents'
 import { useToast } from '@/composables/useToast'
 import { formatClock, prettifyName } from '@/lib/format'
 import { hasLines, isTransport, STOP_NOUN, TRANSPORT_LABEL } from '@/lib/transports'
@@ -28,6 +29,7 @@ const POLL_INTERVAL_MS = 30_000
 const route = useRoute()
 const router = useRouter()
 const favs = useFavorites()
+const recentStops = useRecents()
 const toast = useToast()
 
 const rawTransport = computed(() => String(route.params.t ?? ''))
@@ -35,6 +37,7 @@ const transport = computed<Transport | null>(() =>
   isTransport(rawTransport.value) ? rawTransport.value : null,
 )
 const stopId = computed(() => String(route.params.id ?? ''))
+const isBici = computed(() => transport.value === 'bicimad')
 
 function requireTransport(): Transport {
   if (transport.value === null) {
@@ -171,11 +174,18 @@ const mapMarkers = computed<
   ]
 })
 
-const arrivalsErrorText = computed(() =>
-  arrivals.error.value?.status === 502 || arrivals.error.value?.status === 504
-    ?'No hemos podido consultar los tiempos ahora.'
-    : 'No se pudieron actualizar las llegadas.',
-)
+const arrivalsErrorText = computed(() => {
+  const timeout =
+    arrivals.error.value?.status === 502 || arrivals.error.value?.status === 504
+  if (isBici.value) {
+    return timeout
+      ? 'No hemos podido consultar la disponibilidad ahora.'
+      : 'No se pudo actualizar la disponibilidad.'
+  }
+  return timeout
+    ? 'No hemos podido consultar los tiempos ahora.'
+    : 'No se pudieron actualizar las llegadas.'
+})
 
 const editing = ref(false)
 const draft = ref('')
@@ -281,6 +291,15 @@ watch(
     loadAll()
   },
 )
+
+// Registra la parada en recientes una vez por carga.
+watch(
+  detail,
+  (loaded) => {
+    if (loaded) recentStops.record(loaded.ref)
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
@@ -347,13 +366,13 @@ watch(
             <section aria-labelledby="arrivals-title" class="flex flex-col gap-3">
               <div class="flex flex-col">
                 <div class="flex min-h-11 items-center justify-between gap-2 px-1">
-                  <h2 id="arrivals-title" class="text-headline text-text">Próximas llegadas</h2>
+                  <h2 id="arrivals-title" class="text-headline text-text">{{ isBici ? 'Disponibilidad' : 'Próximas llegadas' }}</h2>
                   <UiButton
                     v-if="!arrivals.error.value || nextArrival"
                     variant="ghost"
                     size="sm"
                     class="shrink-0 min-w-11 !size-11 !min-h-11 !p-0"
-                    aria-label="Refrescar llegadas"
+                    :aria-label="isBici ? 'Refrescar disponibilidad' : 'Refrescar llegadas'"
                     :disabled="arrivals.loading.value"
                     @click="arrivals.run"
                   >
@@ -365,13 +384,13 @@ watch(
                   </UiButton>
                 </div>
                 <p v-if="fetchedAt" class="text-footnote text-hint px-1">
-                  Actualizado a las {{ formatClock(fetchedAt) }}
+                  Actualizado a las {{ formatClock(fetchedAt) }}{{ isBici ? '' : ' · tiempos estimados' }}
                 </p>
                 <p
                   v-else-if="arrivals.loading.value && !arrivals.data.value"
                   class="text-footnote text-hint px-1"
                 >
-                  Consultando tiempos…
+                  {{ isBici ? 'Consultando disponibilidad…' : 'Consultando tiempos…' }}
                 </p>
                 <p
                   v-else-if="!arrivals.loading.value && !arrivals.error.value"
@@ -411,12 +430,12 @@ watch(
                 </div>
 
                 <template v-if="nextArrival">
-                  <UiCard variant="panel" class="flex flex-col gap-3">
-                    <div class="flex items-center gap-3">
+                  <UiCard variant="panel" padding="none" class="flex flex-col gap-3 p-4">
+                    <div class="flex flex-col items-start gap-1">
                       <p class="text-footnote text-hint">{{ heroLabel }}</p>
                       <CountdownTime
                         v-if="fetchedAt"
-                        class="ml-auto shrink-0"
+                        class="shrink-0"
                         :seconds="nextArrival.seconds"
                         :fetched-at="fetchedAt"
                         size="lg"
@@ -464,7 +483,7 @@ watch(
                 </ListGroup>
 
                 <p
-                  v-else-if="sortedArrivals.length === 0 && !arrivals.error.value"
+                  v-else-if="sortedArrivals.length === 0 && !arrivals.error.value && !isBici"
                   class="px-1 py-2 text-sm text-hint"
                 >
                   No hay llegadas previstas ahora.
@@ -545,6 +564,7 @@ watch(
               >
                 <Navigation :size="18" aria-hidden="true" />
                 Cómo llegar
+                <ExternalLink :size="14" class="text-hint" aria-hidden="true" />
               </UiButton>
             </div>
 
@@ -560,7 +580,7 @@ watch(
             </UiCard>
 
             <section
-              v-if="passingLines.length > 0"
+              v-if="passingLines.length > 1"
               aria-labelledby="lines-title"
               class="max-lg:order-2 lg:order-3 flex flex-col gap-2"
             >

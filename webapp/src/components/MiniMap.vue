@@ -3,7 +3,7 @@ import { LocateFixed } from "@lucide/vue";
 import { h, onBeforeUnmount, onMounted, ref, render, watch } from "vue";
 import type * as Leaflet from "leaflet";
 import type { Transport } from "@/api/types";
-import { TRANSPORT_COLOR, TRANSPORT_ICON } from "@/lib/transports";
+import { TRANSPORT_COLOR, TRANSPORT_GLYPH } from "@/lib/transports";
 
 export interface MapMarker {
   id: string;
@@ -117,7 +117,7 @@ function transportIconHtml(transport: Transport, iconSize: number): string {
   const cached = iconHtmlCache.get(key);
   if (cached !== undefined) return cached;
   const el = document.createElement("div");
-  render(h(TRANSPORT_ICON[transport], { size: iconSize, color: "white", "stroke-width": 2.5 }), el);
+  render(h(TRANSPORT_GLYPH[transport], { size: iconSize, color: "white", "stroke-width": 2.5 }), el);
   const html = el.innerHTML;
   render(null, el);
   iconHtmlCache.set(key, html);
@@ -474,10 +474,6 @@ onBeforeUnmount(() => {
 </template>
 
 <style>
-.crtm-dark-tiles .crtm-tiles {
-  filter: invert(1) grayscale(1) brightness(0.85) contrast(0.9);
-}
-
 @media (max-width: 1023px) {
   .leaflet-control-zoom {
     display: none;

@@ -9,7 +9,9 @@ export function formatSeconds(s: number | null): string {
 
 export function formatDistance(m: number): string {
   if (m < 1000) return `${Math.round(m)} m`
-  return `${(m / 1000).toFixed(1).replace('.', ',')} km`
+  const km = Math.round(m / 100) / 10
+  if (Number.isInteger(km)) return `${km} km`
+  return `${km.toFixed(1).replace('.', ',')} km`
 }
 
 const LINK_WORDS = new Set(['de', 'del', 'la', 'el', 'los', 'las', 'y'])

@@ -64,8 +64,8 @@ const allPending = computed(() => {
 
 <template>
   <section class="flex flex-col gap-4 pb-6 md:gap-6">
-    <PageHeader title="Tarifas" mode="nav" back @back="goBack">
-      <div class="mt-2 flex flex-col items-start gap-1 px-4 md:px-6">
+    <PageHeader title="Tarifas" back @back="goBack">
+      <div class="mt-2 flex flex-col items-start gap-1">
         <p v-if="validFromText && !allPending" class="text-sm text-hint">
           Vigentes desde {{ validFromText }}
         </p>

@@ -44,7 +44,7 @@ async function sendToChat(plan: PlanDto): Promise<void> {
 
 <template>
   <section class="flex flex-col gap-6 pb-6">
-    <PageHeader title="Planos" mode="nav" back @back="goBack" />
+    <PageHeader title="Planos" back @back="goBack" />
 
     <div class="flex flex-col gap-6 px-4 md:px-6">
       <UiCard variant="inset" class="flex items-start gap-3">

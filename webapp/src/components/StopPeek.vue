@@ -27,7 +27,6 @@ const linesLabel = computed(() => {
 })
 
 const circleStyle = computed(() => ({
-  backgroundColor: `var(--t-${transport.value}-soft)`,
   color: `var(--t-${transport.value})`,
 }))
 
@@ -44,7 +43,7 @@ function openArrivals(): void {
   <div class="flex flex-col gap-4 p-4">
     <header class="flex items-center gap-3">
       <span
-        class="flex size-10 shrink-0 items-center justify-center rounded-full"
+        class="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-2"
         :style="circleStyle"
       >
         <component :is="TRANSPORT_ICON[transport]" class="size-5" aria-hidden="true" />
@@ -52,7 +51,7 @@ function openArrivals(): void {
       <div class="flex min-w-0 flex-1 flex-col">
         <UiMarquee as="h2" class="text-headline text-text">{{ ref.name }}</UiMarquee>
         <p class="text-footnote text-hint">
-          {{ TRANSPORT_LABEL[transport] }} · {{ linesLabel }}
+          {{ TRANSPORT_LABEL[transport] }}<template v-if="transport !== 'bicimad'"> · {{ linesLabel }}</template>
         </p>
       </div>
     </header>
@@ -76,6 +75,6 @@ function openArrivals(): void {
       </span>
     </div>
 
-    <UiButton variant="primary" block @click="openArrivals">Ver llegadas</UiButton>
+    <UiButton variant="primary" block @click="openArrivals">{{ transport === 'bicimad' ? 'Ver estación' : 'Ver llegadas' }}</UiButton>
   </div>
 </template>

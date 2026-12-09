@@ -104,7 +104,7 @@ function rangeStyle(day: WeatherSnapshotDto): Record<string, string> | null {
 
 <template>
   <article class="flex flex-col">
-    <PageHeader mode="nav" back title="Tiempo" @back="goBack" />
+    <PageHeader back title="Tiempo" @back="goBack" />
 
     <div class="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 lg:p-6">
       <SkeletonList v-if="weather.loading.value && !weather.data.value" :rows="3" />

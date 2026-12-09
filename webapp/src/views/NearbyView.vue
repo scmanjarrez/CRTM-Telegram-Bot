@@ -528,7 +528,7 @@ onBeforeUnmount(() => {
                 enterkeyhint="search"
                 autocomplete="off"
                 placeholder="Parada o estación"
-                class="min-h-12 w-full rounded-[14px] bg-surface-2 py-2 pr-4 pl-10 text-base text-text placeholder:text-hint outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                class="min-h-11 w-full rounded-full bg-surface-2 py-2 pr-4 pl-10 text-base text-text placeholder:text-hint outline-none focus-visible:ring-2 focus-visible:ring-brand"
                 @focus="searchOpen = true"
                 @blur="searchOpen = false"
                 @keydown.enter.prevent="pickFirst"
@@ -567,7 +567,8 @@ onBeforeUnmount(() => {
                 >
                   <component
                     :is="TRANSPORT_ICON[station.transport]"
-                    class="size-5 shrink-0 text-brand"
+                    class="size-5 shrink-0"
+                    :style="{ color: `var(--t-${station.transport})` }"
                     aria-hidden="true"
                   />
                   <span class="flex min-w-0 flex-col">
@@ -653,8 +654,8 @@ onBeforeUnmount(() => {
               :aria-pressed="isFocusedTransport(t)"
               :aria-label="isFocusedTransport(t) ? `Quitar filtro ${TRANSPORT_LABEL[t]}` : undefined"
               :class="[
-                'flex min-h-11 shrink-0 items-center gap-1.5 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-brand',
-                isFocusedTransport(t) ? 'rounded-full bg-surface-2 px-3 text-text' : 'px-1 text-hint',
+                'flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-brand',
+                isFocusedTransport(t) ? 'bg-brand-pastel text-on-brand-pastel' : 'bg-surface-2 text-text',
                 transports.length === 1 && !isFocusedTransport(t) ? 'opacity-50' : '',
               ]"
               @click="focusTransport(t)"

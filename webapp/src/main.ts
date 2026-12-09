@@ -6,6 +6,64 @@ import { getStartParam, setupTelegram } from "@/telegram";
 import "@fontsource-variable/inter";
 import "./style.css";
 
+// Evita el menú nativo de enlaces al pulsar largo; los campos de texto conservan el suyo.
+document.addEventListener("contextmenu", (event) => {
+  const target = event.target;
+  if (target instanceof Element && target.closest("a") !== null && target.closest("input, textarea") === null) {
+    event.preventDefault();
+  }
+});
+
+// El menú nativo de Android en pulsación larga depende del href, así que los enlaces internos no lo llevan;
+// RouterLink navega desde su click y el teclado los reemplaza con Enter.
+function neutralizeLink(a: HTMLAnchorElement): void {
+  if (!(a.getAttribute("href") ?? "").startsWith("#/")) {
+    return;
+  }
+  a.removeAttribute("href");
+  a.setAttribute("role", "link");
+  a.tabIndex = 0;
+}
+
+function neutralizeAll(root: ParentNode): void {
+  root.querySelectorAll<HTMLAnchorElement>('a[href^="#/"]').forEach(neutralizeLink);
+}
+
+function watchInternalLinks(): void {
+  const observer = new MutationObserver((mutations) => {
+    for (const mutation of mutations) {
+      if (mutation.type === "attributes") {
+        if (mutation.target instanceof HTMLAnchorElement) {
+          neutralizeLink(mutation.target);
+        }
+        continue;
+      }
+      mutation.addedNodes.forEach((node) => {
+        if (node instanceof Element) {
+          if (node instanceof HTMLAnchorElement) {
+            neutralizeLink(node);
+          }
+          neutralizeAll(node);
+        }
+      });
+    }
+  });
+  observer.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["href"],
+  });
+  neutralizeAll(document);
+}
+
+document.addEventListener("keydown", (e) => {
+  const t = e.target;
+  if (e.key === "Enter" && t instanceof HTMLAnchorElement && t.getAttribute("role") === "link") {
+    t.click();
+  }
+});
+
 const TRANSPORTS: readonly Transport[] = ["bicimad", "metro", "cercanias", "emt", "interurbanos"];
 const START_PARAM_RE = /^[A-Za-z0-9_-]{1,64}$/;
 
@@ -58,6 +116,7 @@ async function bootstrap(): Promise<void> {
   }
 
   app.mount("#app");
+  watchInternalLinks();
 }
 
 void bootstrap();

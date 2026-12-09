@@ -7,18 +7,21 @@ import {
   MapPin,
   Search,
   Trash2,
+  X,
 } from "@lucide/vue";
 import { api } from "@/api/client";
 import type { ArrivalDto, FavoriteDto, StationRefDto } from "@/api/types";
 import LineBadge from "@/components/LineBadge.vue";
 import SkeletonList from "@/components/SkeletonList.vue";
 import StateViews from "@/components/StateViews.vue";
+import StopListItem from "@/components/StopListItem.vue";
 import PageHeader from "@/components/ui/PageHeader.vue";
 import PullToRefresh from "@/components/ui/PullToRefresh.vue";
 import CountdownTime from "@/components/ui/CountdownTime.vue";
 import UiCard from "@/components/ui/UiCard.vue";
 import { useAsync } from "@/composables/useAsync";
 import { useFavorites } from "@/composables/useFavorites";
+import { useRecents } from "@/composables/useRecents";
 import { usePolling } from "@/composables/usePolling";
 import { useToast } from "@/composables/useToast";
 import {
@@ -45,6 +48,7 @@ interface CardState {
 const me = useAsync(() => api.me());
 const weather = useAsync(() => api.weather());
 const favs = useFavorites();
+const { recents, remove } = useRecents();
 const toast = useToast();
 const favsReady = ref(false);
 const editing = ref(false);
@@ -341,20 +345,47 @@ onMounted(() => {
             @retry="retryFavorites"
           />
 
-          <RouterLink
+          <div
             v-else-if="favs.favorites.value.length === 0"
-            to="/buscar"
-            class="block no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel rounded-card"
+            class="flex flex-col gap-3"
           >
-            <UiCard variant="panel" class="flex flex-row items-center gap-3">
-              <Search :size="24" class="shrink-0 text-hint" aria-hidden="true" />
-              <div class="min-w-0 flex-1">
-                <p class="text-headline text-text">Guarda tu primera parada</p>
-                <p class="text-sm text-hint">Búscala y márcala con la estrella para ver aquí cuándo llega</p>
-              </div>
-              <ChevronRight :size="16" class="shrink-0 text-hint" aria-hidden="true" />
-            </UiCard>
-          </RouterLink>
+            <RouterLink
+              to="/buscar"
+              class="block no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-pastel rounded-card"
+            >
+              <UiCard variant="panel" class="flex flex-row items-center gap-3">
+                <Search :size="24" class="shrink-0 text-hint" aria-hidden="true" />
+                <div class="min-w-0 flex-1">
+                  <p class="text-headline text-text">Guarda tu primera parada</p>
+                  <p class="text-sm text-hint">Búscala y márcala con la estrella para ver aquí cuándo llega</p>
+                </div>
+                <ChevronRight :size="16" class="shrink-0 text-hint" aria-hidden="true" />
+              </UiCard>
+            </RouterLink>
+
+            <section v-if="recents.length > 0" class="flex flex-col gap-2" aria-labelledby="home-recents-title">
+              <p id="home-recents-title" class="px-1 text-footnote text-hint">Vistas hace poco</p>
+              <UiCard padding="none" class="overflow-hidden">
+                <ul class="divide-y divide-separator">
+                  <li
+                    v-for="r in recents"
+                    :key="`${r.transport}:${r.stationId}`"
+                    class="flex items-center"
+                  >
+                    <StopListItem :item="r" flat class="min-w-0 flex-1" />
+                    <button
+                      type="button"
+                      class="flex size-11 shrink-0 items-center justify-center text-hint active:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                      :aria-label="`Quitar ${r.name} de vistas hace poco`"
+                      @click="remove(r)"
+                    >
+                      <X :size="18" aria-hidden="true" />
+                    </button>
+                  </li>
+                </ul>
+              </UiCard>
+            </section>
+          </div>
 
           <UiCard v-else padding="none" class="overflow-hidden">
             <ul class="divide-y divide-separator">
@@ -366,8 +397,7 @@ onMounted(() => {
                 <template v-if="editing">
                   <div class="flex min-h-[72px] min-w-0 flex-1 items-center gap-3 px-4 py-3">
                     <span
-                      class="flex size-10 shrink-0 items-center justify-center rounded-full"
-                      :style="{ backgroundColor: `var(--t-${fav.ref.transport}-soft)` }"
+                      class="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-2"
                     >
                       <component
                         :is="TRANSPORT_ICON[fav.ref.transport]"
@@ -402,8 +432,7 @@ onMounted(() => {
                   class="flex min-h-[72px] min-w-0 flex-1 items-center gap-3 px-4 py-3 text-text no-underline transition duration-[120ms] active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-pastel motion-reduce:transition-none"
                 >
                   <span
-                    class="flex size-10 shrink-0 items-center justify-center rounded-full"
-                    :style="{ backgroundColor: `var(--t-${fav.ref.transport}-soft)` }"
+                    class="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-2"
                   >
                     <component
                       :is="TRANSPORT_ICON[fav.ref.transport]"

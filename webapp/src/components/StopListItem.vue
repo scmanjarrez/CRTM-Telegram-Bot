@@ -24,7 +24,7 @@ const props = withDefaults(
   { flat: false },
 )
 
-const MAX_BADGES = 4
+const MAX_BADGES = 3
 const MAX_ARRIVALS = 2
 
 const TRANSPORT_COLOR: Record<Transport, string> = {
@@ -60,12 +60,12 @@ const rowClass = computed(() =>
     :class="rowClass"
   >
     <span
-      class="flex size-10 shrink-0 items-center justify-center rounded-control text-on-brand-pastel"
-      :style="{ backgroundColor: TRANSPORT_COLOR[item.transport] }"
+      class="flex size-10 shrink-0 items-center justify-center rounded-control bg-surface-2"
     >
       <component
         :is="TRANSPORT_ICON[item.transport]"
         class="size-5"
+        :style="{ color: TRANSPORT_COLOR[item.transport] }"
         :aria-label="TRANSPORT_LABEL[item.transport]"
         role="img"
       />

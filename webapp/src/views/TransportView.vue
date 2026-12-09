@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { RouterLink, useRouter, useRoute } from "vue-router";
 import { X } from "@lucide/vue";
 import { api } from "@/api/client";
@@ -12,6 +12,7 @@ import type {
   Transport,
 } from "@/api/types";
 import { useAsync } from "@/composables/useAsync";
+import { GeoError, useGeo } from "@/composables/useGeo";
 import LineBadge from "@/components/LineBadge.vue";
 import SearchBox from "@/components/SearchBox.vue";
 import SkeletonList from "@/components/SkeletonList.vue";
@@ -91,6 +92,39 @@ watch(transport, () => {
   selected.value = null;
 });
 
+const geo = useGeo();
+const mapRef = ref<InstanceType<typeof StopsMap> | null>(null);
+const locateNotice = ref<string | null>(null);
+let noticeTimer: ReturnType<typeof setTimeout> | undefined;
+
+function setNotice(message: string | null): void {
+  clearTimeout(noticeTimer);
+  locateNotice.value = message;
+  if (message !== null) {
+    noticeTimer = setTimeout(() => {
+      locateNotice.value = null;
+    }, 5000);
+  }
+}
+
+async function locate(): Promise<void> {
+  try {
+    const c = await geo.locate();
+    mapRef.value?.flyTo(c.lat, c.lon, 15);
+    setNotice(null);
+  } catch (err) {
+    setNotice(
+      err instanceof GeoError && err.code === "denied"
+        ? "Permite la ubicación para centrar el mapa."
+        : "No pudimos obtener tu ubicación.",
+    );
+  }
+}
+
+onBeforeUnmount(() => {
+  clearTimeout(noticeTimer);
+});
+
 async function loadLines(): Promise<LinesDto> {
   const t = transport.value;
   if (t === null || !hasLines(t)) return { lines: [] };
@@ -138,7 +172,7 @@ watch(
 
 <template>
   <section :class="isMapa ? 'flex h-[100dvh] flex-col gap-3' : 'flex flex-col gap-5 pb-4'">
-    <PageHeader :title="title" mode="nav" back @back="goBack" />
+    <PageHeader :title="title" back @back="goBack" />
 
     <div v-if="transport !== null" class="px-4 md:px-6">
       <SegmentedControl
@@ -166,7 +200,7 @@ watch(
             <template v-else>Escribe un nombre o nº de parada.</template>
           </p>
 
-          <ul v-if="supportsRoutes && !hasQuery" class="flex flex-wrap gap-2" aria-label="Ejemplos">
+          <ul v-if="transport === 'emt' && supportsRoutes && !hasQuery" class="flex flex-wrap gap-2" aria-label="Ejemplos">
             <li v-for="example in ROUTE_EXAMPLES" :key="example">
               <button
                 type="button"
@@ -248,11 +282,22 @@ watch(
 
     <div v-else class="relative min-h-0 flex-1">
       <StopsMap
+        ref="mapRef"
         :transports="mapTransports"
         :selected-key="selectedKey"
+        locatable
+        :user-location="geo.position.value"
         @select="selected = $event"
         @tap="selected = null"
+        @locate="locate"
       />
+      <p
+        v-if="locateNotice"
+        role="status"
+        class="pointer-events-none absolute top-16 left-1/2 z-[500] -translate-x-1/2 rounded-full bg-surface px-3 py-1.5 whitespace-nowrap text-footnote shadow-float"
+      >
+        {{ locateNotice }}
+      </p>
       <UiCard
         v-if="selected"
         variant="card"

@@ -583,8 +583,8 @@ onBeforeUnmount(clearRecentTimer)
                     :to="stopPath(stop.transport, stop.stationId)"
                   >
                     <template #leading>
-                      <span class="flex size-8 shrink-0 items-center justify-center rounded-[8px] bg-brand-soft text-brand">
-                        <component :is="TRANSPORT_ICON[stop.transport]" :size="18" aria-hidden="true" />
+                      <span class="flex size-8 shrink-0 items-center justify-center rounded-[8px] bg-surface-2">
+                        <component :is="TRANSPORT_ICON[stop.transport]" :size="18" aria-hidden="true" :style="{ color: `var(--t-${stop.transport})` }" />
                       </span>
                     </template>
                   </ListRow>

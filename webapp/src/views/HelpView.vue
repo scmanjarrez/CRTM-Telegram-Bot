@@ -45,7 +45,7 @@ const COMMANDS: readonly HelpCommand[] = [
 
 <template>
   <article class="flex flex-col">
-    <PageHeader mode="nav" back title="Ayuda" @back="goBack" />
+    <PageHeader back title="Ayuda" @back="goBack" />
 
     <div
       class="mx-auto grid w-full max-w-6xl gap-4 p-4 md:grid-cols-2 md:gap-6 md:p-6 lg:p-8"
@@ -135,6 +135,20 @@ const COMMANDS: readonly HelpCommand[] = [
           </ListGroup>
         </div>
       </details>
+
+      <UiCard as="section" class="flex flex-col gap-2 md:col-span-2">
+        <h2 class="text-title text-text">Créditos</h2>
+        <p class="text-footnote text-hint text-pretty">
+          Los logotipos de Metro de Madrid, EMT Madrid, BiciMAD, Cercanías (Renfe) y
+          Autobuses Interurbanos son marcas de sus titulares y se usan solo para
+          identificar cada servicio.
+        </p>
+        <p class="text-footnote text-hint text-pretty">
+          Proceden de Wikimedia Commons: EMTlogo.svg (CC BY-SA 4.0),
+          MadridMetro-BusInterurbano.svg (CC BY-SA 3.0) y Logo bicimad.svg (dominio
+          público, letras reorganizadas).
+        </p>
+      </UiCard>
     </div>
   </article>
 </template>
