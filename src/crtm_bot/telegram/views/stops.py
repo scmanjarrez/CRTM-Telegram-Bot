@@ -68,7 +68,9 @@ async def _not_found(update: Update, context: CustomContext) -> None:
 async def _drop_favorite_button(update: Update) -> None:
     """Remove the save-favorite button from the message of the callback.
 
-    The save button is always the last row of the stop keyboard.
+    Every row holding a button whose callback starts with the favorite
+    action prefix is dropped. Web app buttons have no callback data and
+    are kept.
 
     Args:
         update: Update whose callback query message is edited.
@@ -79,7 +81,18 @@ async def _drop_favorite_button(update: Update) -> None:
     markup = query.message.reply_markup
     if markup is None:
         return
-    rows = [list(row) for row in markup.inline_keyboard[:-1]]
+    fav_prefix = f"{cb.Action.FAV.value}_"
+    rows = [
+        list(row)
+        for row in markup.inline_keyboard
+        if not any(
+            isinstance(button.callback_data, str)
+            and button.callback_data.startswith(fav_prefix)
+            for button in row
+        )
+    ]
+    if len(rows) == len(markup.inline_keyboard):
+        return
     with suppress(telegram.error.BadRequest):
         _ = await query.edit_message_reply_markup(
             reply_markup=InlineKeyboardMarkup(rows)
