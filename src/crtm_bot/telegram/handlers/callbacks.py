@@ -42,12 +42,30 @@ async def _route_menu(
         True if the action matched a menu view, False otherwise.
     """
     match data.action, data.args:
+        case cb.Action.MAIN, ():
+            await menus.main_menu(update, context)
         case cb.Action.WEATHER, ():
             await menus.weather_menu(update, context)
         case cb.Action.FAVORITES, ():
             await menus.favorites_menu(update, context)
         case cb.Action.RENAME_MENU, ():
             await menus.rename_menu(update, context)
+        case cb.Action.TRAIN, (raw,) if (
+            transport := parse_transport(raw)
+        ) is not None:
+            await menus.train_menu(update, context, transport)
+        case cb.Action.LINE, (raw, line) if (
+            transport := parse_transport(raw)
+        ) is not None:
+            await menus.line_menu(update, context, transport, line)
+        case cb.Action.STATIONS, (raw, line, initial) if (
+            transport := parse_transport(raw)
+        ) is not None:
+            await menus.station_menu(update, context, transport, line, initial)
+        case cb.Action.BUS, (raw,) if (
+            transport := parse_transport(raw)
+        ) is not None:
+            await menus.bus_menu(update, context, transport)
         case _:
             return False
     return True
@@ -73,6 +91,16 @@ async def _route_stop(
             transport := parse_transport(raw)
         ) is not None:
             await stops.show_stop(update, context, transport, station_id)
+        case cb.Action.TIME_TRAIN, (raw, line, initial, station_id) if (
+            transport := parse_transport(raw)
+        ) is not None:
+            await stops.show_train_stop(
+                update,
+                context,
+                transport,
+                station_id,
+                stops.TrainNav(line=line, initial=initial),
+            )
         case cb.Action.TIME_FAV, (raw, station_id) if (
             transport := parse_transport(raw)
         ) is not None:

@@ -55,6 +55,15 @@ def make_button(text: str, data: cb.CallbackData) -> Button:
     return Button(text=text, callback_data=data.encode())
 
 
+def back_menu_button() -> Button:
+    """Build the button that returns to the main menu.
+
+    Returns:
+        The '« Menú' button.
+    """
+    return make_button("« Menú", cb.main())
+
+
 def update_button(data: cb.CallbackData) -> Button:
     """Build the button that refreshes the current view.
 

@@ -12,6 +12,7 @@ from crtm_bot.domain.transport import StationRef, Transport
 from crtm_bot.telegram import callback_data as cb
 from crtm_bot.telegram.markup.common import (
     Button,
+    back_menu_button,
     build_markup,
     make_button,
 )
@@ -45,9 +46,10 @@ def favorites_kb(
         items: Pairs of favorite stop and alias, shown one per row.
 
     Returns:
-        Keyboard with one button per favorite.
+        Keyboard with one button per favorite and the main menu button.
     """
     rows = _alias_rows(items, cb.time_fav)
+    rows.append([back_menu_button()])
     return build_markup(rows)
 
 
@@ -58,7 +60,9 @@ def rename_kb(items: Sequence[tuple[StationRef, str]]) -> InlineKeyboardMarkup:
         items: Pairs of favorite stop and alias, shown one per row.
 
     Returns:
-        Keyboard with one rename button per favorite.
+        Keyboard with one rename button per favorite and the main menu
+        button.
     """
     rows = _alias_rows(items, cb.rename_fav)
+    rows.append([back_menu_button()])
     return build_markup(rows)

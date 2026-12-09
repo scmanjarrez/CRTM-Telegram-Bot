@@ -9,6 +9,7 @@ from typing import Final
 
 HELP_CMD: Mapping[str, str] = {
     "start": "Inicia el bot (obligatorio la primera vez)",
+    "menu": "Menú interactivo",
     "tiempo": "Información sobre el tiempo",
     "bici": "Estadísticas de la estación de bicimad",
     "metro": "Tiempos de la estación de metro",
@@ -33,6 +34,7 @@ HELP: str = (
     "Esto es lo que puedo hacer por ti:\n\n"
     "📱 Abre la <b>app</b> con el botón de menú del chat (junto al campo "
     "de texto) para navegar por líneas, paradas, mapa y favoritos.\n\n"
+    f"❔ /menu - {HELP_CMD['menu']}\n\n"
     f"❔ /tiempo - {HELP_CMD['tiempo']}\n"
     f"❔ /bici <code>&lt;nombre/número&gt;</code> - {HELP_CMD['bici']}\n"
     f"❔ /metro <code>&lt;nombre&gt;</code> - {HELP_CMD['metro']}\n"

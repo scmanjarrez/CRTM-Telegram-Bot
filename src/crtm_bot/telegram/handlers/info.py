@@ -11,6 +11,17 @@ from crtm_bot.telegram.views import menus
 
 
 @guards.started_only
+async def menu(update: Update, context: CustomContext) -> None:
+    """Show the interactive main menu.
+
+    Args:
+        update: Update that triggered the command.
+        context: Telegram context holding the bot data.
+    """
+    await menus.main_menu(update, context)
+
+
+@guards.started_only
 async def weather(update: Update, context: CustomContext) -> None:
     """Show the weather menu.
 

@@ -32,6 +32,53 @@ def list_lines(cache: AppCache, transport: Transport) -> list[str]:
     return []
 
 
+def list_initials(
+    cache: AppCache, transport: Transport, line: str | None
+) -> list[str]:
+    """List the sorted initial letters of station names.
+
+    Args:
+        cache: In-memory cache of transport data.
+        transport: Transport network to list initials of.
+        line: Line to restrict to (Metro and Cercanias only), or None for
+            all stations of the transport.
+
+    Returns:
+        Sorted unique initials of the station names.
+    """
+    return sorted(
+        {
+            station.name[:1]
+            for station in _scope(cache, transport, line)
+            if station.name
+        }
+    )
+
+
+def stations_by_initial(
+    cache: AppCache, transport: Transport, line: str | None, initial: str
+) -> list[StationRef]:
+    """List stations whose name starts with the given initial.
+
+    Args:
+        cache: In-memory cache of transport data.
+        transport: Transport network to list stations of.
+        line: Line to restrict to (Metro and Cercanias only), or None for
+            all stations of the transport.
+        initial: Initial letter the station names must start with.
+
+    Returns:
+        References to the matching stations, sorted by name.
+    """
+    matches = [
+        station
+        for station in _scope(cache, transport, line)
+        if station.name[:1] == initial
+    ]
+    refs = to_refs(transport, matches)
+    return sorted(refs, key=lambda ref: ref.name)
+
+
 def stations_of_line(
     cache: AppCache, transport: Transport, line: str
 ) -> list[StationRef]:

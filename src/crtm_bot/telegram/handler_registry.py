@@ -31,6 +31,7 @@ logger = logging.getLogger(__name__)
 
 COMMANDS = (
     BotCommand("start", "Inicia el bot (obligatorio la primera vez)"),
+    BotCommand("menu", "Menú interactivo"),
     BotCommand("tiempo", "Información sobre el tiempo"),
     BotCommand("bici", "Estadísticas de la estación de bicimad"),
     BotCommand("metro", "Tiempos de la estación de metro"),
@@ -78,6 +79,7 @@ def register_handlers(application: CustomApplication) -> None:
     """
     command_handlers = (
         ("start", account.start),
+        ("menu", info.menu),
         ("tiempo", info.weather),
         ("bici", lookup.times),
         ("metro", lookup.times),
