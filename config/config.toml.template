@@ -86,32 +86,32 @@ ttl-days = 30
 # URL (.pdf is pdf, anything else is image).
 
 [[plans-settings.plans]]
-name = "Metro · esquemático (MBC)"
+name = "Metro · esquemático"
 url = "https://backend-madrid-mbc-785877999417.europe-west1.run.app/maps/metro"
 kind = "image"
 
 [[plans-settings.plans]]
-name = "Metro · geográfico (MBC)"
+name = "Metro · geográfico"
 url = "https://backend-madrid-mbc-785877999417.europe-west1.run.app/maps/geographical"
 kind = "image"
 
 [[plans-settings.plans]]
-name = "Metro · turístico (MBC)"
+name = "Metro · turístico"
 url = "https://backend-madrid-mbc-785877999417.europe-west1.run.app/maps/turistic"
 kind = "image"
 
 [[plans-settings.plans]]
-name = "Metro de Oeste (MBC)"
+name = "Metro de Oeste"
 url = "https://backend-madrid-mbc-785877999417.europe-west1.run.app/maps/metrooeste"
 kind = "image"
 
 [[plans-settings.plans]]
-name = "Metro de Sur (MBC)"
+name = "Metro de Sur"
 url = "https://backend-madrid-mbc-785877999417.europe-west1.run.app/maps/metrosur"
 kind = "image"
 
 [[plans-settings.plans]]
-name = "Cercanías (MBC)"
+name = "Cercanías"
 url = "https://backend-madrid-mbc-785877999417.europe-west1.run.app/maps/cercanias"
 kind = "image"
 
