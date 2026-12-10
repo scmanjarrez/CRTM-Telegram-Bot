@@ -1,0 +1,11 @@
+*
+!pyproject.toml
+!uv.lock
+!src/
+!webapp/
+webapp/node_modules
+webapp/dist
+webapp/.env*
+**/__pycache__
+**/*.py[cod]
+src/crtm_bot/apis/.git

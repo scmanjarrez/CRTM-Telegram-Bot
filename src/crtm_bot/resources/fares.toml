@@ -1,0 +1,451 @@
+valid-from = "2026-01-01"
+source = "https://www.crtm.es/billetes-y-tarifas/"
+
+[[groups]]
+name = "Billetes sencillos"
+
+# fuente: https://www.metromadrid.es/es/viaja-en-metro/titulos-y-tarifas/tarifas
+[[groups.items]]
+name = "Metro"
+price = "1,50 € – 2,00 €"
+note = "Zona A: 1,50 € hasta 5 estaciones, +0,10 € por estación adicional, máx. 2,00 €. TFM 2,00 €; MetroNorte, MetroEste y MetroSur 1,50 €; combinado 3,00 €."
+
+# fuente: https://www.emtmadrid.es/ViajarenBus/Titulosytarifas?lang=es-ES
+[[groups.items]]
+name = "EMT"
+price = "1,50 €"
+note = "Se compra a bordo. Exprés Aeropuerto: 5,00 €."
+
+# fuente: https://crtm.es/media/s1qi0nmo/bocm-20251231-precios_transporte.pdf
+[[groups.items]]
+name = "Interurbanos"
+price = "3,00 €"
+note = "Entre municipios. Dentro del mismo municipio: 1,50 €."
+
+# fuente: https://www.renfe.com/es/es/cercanias/cercanias-madrid/tarifas/billetes
+[[groups.items]]
+name = "Cercanías"
+price = "1,70 € – 5,50 €"
+note = "1/2 zonas 1,70 €; 3 zonas 1,85 €; 4 zonas 2,60 €; 5 zonas 3,40 €; 6 zonas 4,05 €; 7 zonas 5,50 €; Zona Verde (C-9) 8,70 €. Desde el 5.º viaje del mes, 40 % de descuento."
+
+[[groups]]
+name = "Metro"
+
+# fuente: https://www.metromadrid.es/es/viaja-en-metro/titulos-y-tarifas/tarifas
+[[groups.items]]
+name = "10 viajes · General"
+price = "7,30 €"
+note = "Metro Zona A, ML1 y EMT (Metrobús), TFM y Metro Ligero Oeste."
+
+[[groups.items]]
+name = "10 viajes · MetroNorte, MetroEste y MetroSur"
+price = "6,70 €"
+
+[[groups.items]]
+name = "10 viajes · Combinado Metro"
+price = "10,90 €"
+note = "Metro, TFM, Metros Ligeros y Metro Ligero Oeste."
+
+[[groups.items]]
+name = "10 viajes · Discapacidad ≥65%"
+price = "5,80 €"
+
+[[groups.items]]
+name = "10 viajes · Familia numerosa general"
+price = "5,80 €"
+
+[[groups.items]]
+name = "10 viajes · Familia numerosa especial"
+price = "3,60 €"
+
+[[groups.items]]
+name = "10 viajes · Familia numerosa general + discapacidad ≥65%"
+price = "4,30 €"
+
+[[groups.items]]
+name = "10 viajes · Familia numerosa especial + discapacidad ≥65%"
+price = "2,10 €"
+
+[[groups.items]]
+name = "Suplemento Aeropuerto"
+price = "3,00 €"
+note = "Se suma al sencillo o 10 viajes para entrar y salir en Aeropuerto T1-T2-T3 y T4."
+
+[[groups]]
+name = "EMT"
+
+# fuente: https://crtm.es/media/s1qi0nmo/bocm-20251231-precios_transporte.pdf
+[[groups.items]]
+name = "10 viajes (Metrobús) · General"
+price = "7,30 €"
+note = "También válido en Metro Zona A y ML1."
+
+[[groups.items]]
+name = "10 viajes (Metrobús) · Discapacidad ≥65%"
+price = "5,80 €"
+
+[[groups.items]]
+name = "10 viajes (Metrobús) · Familia numerosa general"
+price = "5,80 €"
+
+[[groups.items]]
+name = "10 viajes (Metrobús) · Familia numerosa especial"
+price = "3,60 €"
+
+[[groups.items]]
+name = "10 viajes (Metrobús) · Familia numerosa general + discapacidad ≥65%"
+price = "4,30 €"
+
+[[groups.items]]
+name = "10 viajes (Metrobús) · Familia numerosa especial + discapacidad ≥65%"
+price = "2,10 €"
+
+[[groups.items]]
+name = "Exprés Aeropuerto · Billete sencillo"
+price = "5,00 €"
+
+[[groups]]
+name = "Interurbanos"
+
+# fuente: https://crtm.es/media/s1qi0nmo/bocm-20251231-precios_transporte.pdf
+[[groups.items]]
+name = "10 viajes · Dentro de una misma zona (B1, B2, B3, C1 o C2)"
+price = "5,10 €"
+note = "Precio general. Igual para el Tranvía de Parla."
+
+[[groups.items]]
+name = "10 viajes · Saltos A-B1, B1-B2, B2-B3, B3-C1 y C1-C2"
+price = "7,30 €"
+note = "Precio general."
+
+[[groups.items]]
+name = "10 viajes · Saltos A-B2, B1-B3, B2-C1 y B3-C2"
+price = "9,60 €"
+note = "Precio general."
+
+[[groups.items]]
+name = "10 viajes · Saltos A-B3, B1-C1 y B2-C2"
+price = "13,80 €"
+note = "Precio general."
+
+[[groups.items]]
+name = "10 viajes · Saltos A-C1 y B1-C2"
+price = "17,80 €"
+note = "Precio general."
+
+[[groups.items]]
+name = "10 viajes · Salto A-C2"
+price = "22,40 €"
+note = "Precio general."
+
+[[groups]]
+name = "Cercanías"
+
+# fuente: https://www.renfe.com/es/es/cercanias/cercanias-madrid/tarifas/billetes
+[[groups.items]]
+name = "Billete sencillo · Descuento por uso"
+price = "40 %"
+note = "Desde el 5.º viaje del mes sobre el precio del sencillo. Con abono, consulta Abono Transporte."
+
+[[groups.items]]
+name = "Billete sencillo · Zona Verde (C-9)"
+price = "8,70 €"
+note = "Ida y regreso: 17,40 €."
+
+[[groups]]
+name = "BiciMAD"
+
+# fuente: https://www.bicimad.com/bicimad
+[[groups.items]]
+name = "Contrato básico"
+price = "0,50 € / 30 min"
+note = "Primera fracción 0,50 €, segunda 0,50 €, siguientes 3 €."
+
+[[groups.items]]
+name = "Tarifa plana 30 días"
+price = "10 € / mes"
+note = "Viajes ilimitados de hasta 30 min; segunda fracción 0,50 €, siguientes 3 €."
+
+[[groups]]
+name = "Abono Transporte 30 días (Metro, EMT, Cercanías e interurbanos)"
+
+# fuente: https://crtm.es/media/s1qi0nmo/bocm-20251231-precios_transporte.pdf
+[[groups.items]]
+name = "Zona A"
+price = "32,70 €"
+note = "Precios generales. El abono anual cuesta 10 veces el de 30 días."
+
+[[groups.items]]
+name = "Zona B1"
+price = "38,20 €"
+
+[[groups.items]]
+name = "Zona B2"
+price = "43,20 €"
+
+[[groups.items]]
+name = "Zona B3"
+price = "49,20 €"
+
+[[groups.items]]
+name = "Zona C1"
+price = "49,20 €"
+
+[[groups.items]]
+name = "Zona C2"
+price = "49,20 €"
+
+[[groups.items]]
+name = "Zona E1"
+price = "66,30 €"
+
+[[groups.items]]
+name = "Zona E2"
+price = "79,00 €"
+
+[[groups.items]]
+name = "Combinaciones sin zona A (desde)"
+price = "Desde 28,70 €"
+note = "Por ejemplo B1-B2, B2-B3 o C1-C2."
+
+[[groups]]
+name = "Abono 30 días · Discapacidad ≥65%"
+
+# fuente: https://crtm.es/media/s1qi0nmo/bocm-20251231-precios_transporte.pdf
+[[groups.items]]
+name = "Zona A"
+price = "26,10 €"
+
+[[groups.items]]
+name = "Zona B1"
+price = "30,50 €"
+
+[[groups.items]]
+name = "Zona B2"
+price = "34,50 €"
+
+[[groups.items]]
+name = "Zona B3"
+price = "39,30 €"
+
+[[groups.items]]
+name = "Zona C1"
+price = "39,30 €"
+
+[[groups.items]]
+name = "Zona C2"
+price = "39,30 €"
+
+[[groups.items]]
+name = "Zona E1"
+price = "53,00 €"
+
+[[groups.items]]
+name = "Zona E2"
+price = "63,20 €"
+
+[[groups]]
+name = "Abono 30 días · Familia numerosa general"
+
+# fuente: https://crtm.es/media/s1qi0nmo/bocm-20251231-precios_transporte.pdf
+[[groups.items]]
+name = "Zona A"
+price = "26,10 €"
+
+[[groups.items]]
+name = "Zona B1"
+price = "30,50 €"
+
+[[groups.items]]
+name = "Zona B2"
+price = "34,50 €"
+
+[[groups.items]]
+name = "Zona B3"
+price = "39,30 €"
+
+[[groups.items]]
+name = "Zona C1"
+price = "39,30 €"
+
+[[groups.items]]
+name = "Zona C2"
+price = "39,30 €"
+
+[[groups.items]]
+name = "Zona E1"
+price = "53,00 €"
+
+[[groups.items]]
+name = "Zona E2"
+price = "63,20 €"
+
+[[groups]]
+name = "Abono 30 días · Familia numerosa especial"
+
+# fuente: https://crtm.es/media/s1qi0nmo/bocm-20251231-precios_transporte.pdf
+[[groups.items]]
+name = "Zona A"
+price = "16,30 €"
+
+[[groups.items]]
+name = "Zona B1"
+price = "19,00 €"
+
+[[groups.items]]
+name = "Zona B2"
+price = "21,60 €"
+
+[[groups.items]]
+name = "Zona B3"
+price = "24,60 €"
+
+[[groups.items]]
+name = "Zona C1"
+price = "24,60 €"
+
+[[groups.items]]
+name = "Zona C2"
+price = "24,60 €"
+
+[[groups.items]]
+name = "Zona E1"
+price = "33,10 €"
+
+[[groups.items]]
+name = "Zona E2"
+price = "39,50 €"
+
+[[groups]]
+name = "Abono 30 días · Familia numerosa general + discapacidad ≥65%"
+
+# fuente: https://crtm.es/media/s1qi0nmo/bocm-20251231-precios_transporte.pdf
+[[groups.items]]
+name = "Zona A"
+price = "19,60 €"
+
+[[groups.items]]
+name = "Zona B1"
+price = "22,90 €"
+
+[[groups.items]]
+name = "Zona B2"
+price = "25,90 €"
+
+[[groups.items]]
+name = "Zona B3"
+price = "29,50 €"
+
+[[groups.items]]
+name = "Zona C1"
+price = "29,50 €"
+
+[[groups.items]]
+name = "Zona C2"
+price = "29,50 €"
+
+[[groups.items]]
+name = "Zona E1"
+price = "39,70 €"
+
+[[groups.items]]
+name = "Zona E2"
+price = "47,40 €"
+
+[[groups]]
+name = "Abono 30 días · Familia numerosa especial + discapacidad ≥65%"
+
+# fuente: https://crtm.es/media/s1qi0nmo/bocm-20251231-precios_transporte.pdf
+[[groups.items]]
+name = "Zona A"
+price = "9,70 €"
+
+[[groups.items]]
+name = "Zona B1"
+price = "11,40 €"
+
+[[groups.items]]
+name = "Zona B2"
+price = "12,90 €"
+
+[[groups.items]]
+name = "Zona B3"
+price = "14,70 €"
+
+[[groups.items]]
+name = "Zona C1"
+price = "14,70 €"
+
+[[groups.items]]
+name = "Zona C2"
+price = "14,70 €"
+
+[[groups.items]]
+name = "Zona E1"
+price = "19,80 €"
+
+[[groups.items]]
+name = "Zona E2"
+price = "23,70 €"
+
+[[groups]]
+name = "Abono joven (todos los transportes)"
+
+# fuente: https://crtm.es/media/s1qi0nmo/bocm-20251231-precios_transporte.pdf
+[[groups.items]]
+name = "Abono joven · General"
+price = "10 €"
+note = "30 días."
+
+[[groups.items]]
+name = "Abono joven · Discapacidad ≥65%"
+price = "8 €"
+
+[[groups.items]]
+name = "Abono joven · Familia numerosa general"
+price = "8 €"
+
+[[groups.items]]
+name = "Abono joven · Familia numerosa general + discapacidad ≥65%"
+price = "6 €"
+
+[[groups.items]]
+name = "Abono joven · Familia numerosa especial"
+price = "5 €"
+
+[[groups.items]]
+name = "Abono joven · Familia numerosa especial + discapacidad ≥65%"
+price = "3 €"
+
+[[groups]]
+name = "Abonos gratuitos (todos los transportes)"
+
+# fuente: https://crtm.es/media/s1qi0nmo/bocm-20251231-precios_transporte.pdf
+[[groups.items]]
+name = "Abono +65"
+price = "Gratis"
+note = "Validez 365 días."
+
+[[groups.items]]
+name = "Abono infantil"
+price = "Gratis"
+note = "Válido hasta los 7 años."
+
+[[groups.items]]
+name = "Abono 7-14"
+price = "Gratis"
+note = "30 días."
+
+[[groups]]
+name = "Billete turístico (Metro, EMT, Cercanías e interurbanos)"
+
+# fuente: https://www.metromadrid.es/es/viaja-en-metro/titulos-y-tarifas/tarifas
+[[groups.items]]
+name = "Zona A (municipio de Madrid)"
+price = "10,30 € – 43,20 €"
+note = "1 día 10,30 €; 2 días 17,50 €; 3 días 23,10 €; 4 días 27,80 €; 5 días 33,40 €; 7 días 43,20 €."
+
+[[groups.items]]
+name = "Zona T (Comunidad de Madrid)"
+price = "15,40 € – 62,80 €"
+note = "1 día 15,40 €; 2 días 26,20 €; 3 días 35,00 €; 4 días 43,20 €; 5 días 50,40 €; 7 días 62,80 €."

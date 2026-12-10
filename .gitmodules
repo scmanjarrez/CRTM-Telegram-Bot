@@ -1,3 +1,3 @@
-[submodule "crtm/private"]
-	path = crtm/private
+[submodule "src/crtm_bot/apis"]
+	path = src/crtm_bot/apis
 	url = git@github.com:scmanjarrez/CRTM-Telegram-Bot-Private.git

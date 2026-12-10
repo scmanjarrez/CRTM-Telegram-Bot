@@ -1,0 +1,51 @@
+name: crtm-bot
+
+services:
+  crtm-bot:
+    image: bots:telegram-crtm
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: final
+    # owner of ../config and ../data on the host
+    user: "1000:1000"
+    restart: unless-stopped
+    init: true                   # process reaping and signal forwarding
+    read_only: true              # immutable root FS; only /app/data is writable
+    volumes:
+      - ../config:/app/config:ro
+      - ../data:/app/data
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.frontend
+      args:
+        VITE_BOT_USERNAME: ${VITE_BOT_USERNAME:-}
+    image: bots:telegram-crtm-frontend
+    restart: unless-stopped
+    depends_on:
+      - crtm-bot
+    read_only: true
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    tmpfs:
+      - /data
+      - /config
+      - /tmp
+    networks:
+      - default
+      - proxy
+    # Plantilla de Traefik (descomentar y ajustar):
+    # ajusta host, entrypoint y certresolver a tu Traefik
+    # labels:
+    #   - traefik.enable=true
+    #   - traefik.docker.network=proxy
+    #   - traefik.http.routers.crtm.rule=Host(`example.com`)
+    #   - traefik.http.routers.crtm.entrypoints=websecure
+    #   - traefik.http.routers.crtm.tls.certresolver=letsencrypt
+    #   - traefik.http.services.crtm.loadbalancer.server.port=80
+
+networks:
+  proxy:
+    external: true   # red compartida con Traefik

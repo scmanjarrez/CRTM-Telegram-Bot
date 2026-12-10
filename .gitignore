@@ -1,11 +1,13 @@
-docker-compose.yaml
-server/
+.workflow/
+typings/
+AGENTS.md
+CLAUDE.md
+/docker-compose.yaml
+/server/
 data/
 raw/
 temp/
-config/*token
-config/config.json
-config/crtm.db
+config/config.toml
 config/*.pem
 
 # Byte-compiled / optimized / DLL files
@@ -26,6 +28,8 @@ downloads/
 eggs/
 .eggs/
 lib/
+# El webapp TS necesita su carpeta lib/
+!webapp/src/lib/
 lib64/
 parts/
 sdist/
@@ -109,3 +113,7 @@ ENV/
 
 # mypy
 .mypy_cache/
+webapp/node_modules/
+webapp/dist/
+webapp/.env.local
+webapp/.env.*.local
