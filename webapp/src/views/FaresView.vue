@@ -125,13 +125,13 @@ const allPending = computed(() => {
         >
           <button
             type="button"
-            class="flex min-h-14 w-full items-center justify-between gap-3 px-4 text-left outline-none transition-opacity duration-150 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand active:opacity-80"
+            class="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-4 text-left outline-none transition-opacity duration-150 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand active:opacity-80"
             :class="openGroups.has(groupIndex) ? 'border-b border-separator' : ''"
             :aria-expanded="openGroups.has(groupIndex)"
             :aria-controls="`fare-group-${groupIndex}`"
             @click="toggleGroup(groupIndex)"
           >
-            <span class="text-xl font-semibold text-text">{{ group.name }}</span>
+            <span class="min-w-0 flex-1 text-xl font-semibold leading-snug text-text">{{ group.name }}</span>
             <ChevronDown
               :size="20"
               class="shrink-0 text-hint transition-transform duration-200 ease-out motion-reduce:transition-none"
