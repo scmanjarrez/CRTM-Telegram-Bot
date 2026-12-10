@@ -25,7 +25,8 @@ services:
         VITE_BOT_USERNAME: ${VITE_BOT_USERNAME:-}
     restart: unless-stopped
     depends_on:
-      - bot
+      bot:
+        condition: service_healthy
     read_only: true
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
