@@ -1,5 +1,5 @@
 import { h, type Component, type FunctionalComponent } from 'vue'
-import { Bike, Bus, BusFront, TrainFront, TrainTrack } from '@lucide/vue'
+import { Bike, Bus, BusFront, TrainFront, TramFront } from '@lucide/vue'
 import type { Transport } from '@/api/types'
 import { t } from '@/i18n'
 import metroUrl from '@/assets/transports/metro.svg'
@@ -27,7 +27,7 @@ export const TRANSPORT_LABEL: Record<Transport, string> = {
 export const TRANSPORT_GLYPH: Record<Transport, Component> = {
   bicimad: Bike,
   metro: TrainFront,
-  cercanias: TrainTrack,
+  cercanias: TramFront,
   emt: Bus,
   interurbanos: BusFront,
 }
