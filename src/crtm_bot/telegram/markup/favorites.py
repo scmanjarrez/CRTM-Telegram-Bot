@@ -4,7 +4,8 @@ Covers the favorites list and the selector used to rename a favorite.
 No database, network or Telegram update access happens here.
 """
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from types import MappingProxyType
 
 from telegram import InlineKeyboardMarkup
 
@@ -17,12 +18,23 @@ from crtm_bot.telegram.markup.common import (
     make_button,
 )
 
+_LABEL_PREFIX: Mapping[Transport, str] = MappingProxyType(
+    {
+        "bicimad": "bicimad",
+        "metro": "metro",
+        "cercanias": "cerc",
+        "emt": "emt",
+        "interurbanos": "urb",
+    }
+)
+"""Short transport name shown before the alias of each favorite."""
+
 
 def _alias_rows(
     items: Sequence[tuple[StationRef, str]],
     make: Callable[[Transport, str], cb.CallbackData],
 ) -> list[list[Button]]:
-    """Build one row per favorite, labelled with its alias.
+    """Build one row per favorite, labelled with its transport and alias.
 
     Args:
         items: Pairs of stop reference and alias shown as label.
@@ -32,7 +44,12 @@ def _alias_rows(
         One single-button row for each item, in the same order.
     """
     return [
-        [make_button(alias, make(ref.transport, ref.station_id))]
+        [
+            make_button(
+                f"{_LABEL_PREFIX[ref.transport]}: {alias}",
+                make(ref.transport, ref.station_id),
+            )
+        ]
         for ref, alias in items
     ]
 
