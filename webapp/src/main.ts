@@ -1,3 +1,4 @@
+import "@/launchParams";
 import { createApp } from "vue";
 import App from "@/App.vue";
 import type { Transport } from "@/api/types";
