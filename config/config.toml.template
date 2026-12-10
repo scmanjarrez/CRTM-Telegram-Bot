@@ -87,32 +87,32 @@ ttl-days = 30
 
 [[plans-settings.plans]]
 name = "Metro · esquemático"
-url = "https://backend-madrid-mbc-785877999417.europe-west1.run.app/maps/metro"
+url = "https://example.com/maps/metro"
 kind = "image"
 
 [[plans-settings.plans]]
 name = "Metro · geográfico"
-url = "https://backend-madrid-mbc-785877999417.europe-west1.run.app/maps/geographical"
+url = "https://example.com/maps/geographical"
 kind = "image"
 
 [[plans-settings.plans]]
 name = "Metro · turístico"
-url = "https://backend-madrid-mbc-785877999417.europe-west1.run.app/maps/turistic"
+url = "https://example.com/maps/turistic"
 kind = "image"
 
 [[plans-settings.plans]]
 name = "Metro de Oeste"
-url = "https://backend-madrid-mbc-785877999417.europe-west1.run.app/maps/metrooeste"
+url = "https://example.com/maps/metrooeste"
 kind = "image"
 
 [[plans-settings.plans]]
 name = "Metro de Sur"
-url = "https://backend-madrid-mbc-785877999417.europe-west1.run.app/maps/metrosur"
+url = "https://example.com/maps/metrosur"
 kind = "image"
 
 [[plans-settings.plans]]
 name = "Cercanías"
-url = "https://backend-madrid-mbc-785877999417.europe-west1.run.app/maps/cercanias"
+url = "https://example.com/maps/cercanias"
 kind = "image"
 
 [[plans-settings.plans]]
