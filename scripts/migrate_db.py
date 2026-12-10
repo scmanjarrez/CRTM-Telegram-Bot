@@ -1,6 +1,7 @@
 """Migrate crtm.db to the new schema."""
 
 import argparse
+import re
 import sqlite3
 import sys
 from collections.abc import Sequence
@@ -23,6 +24,11 @@ INSERT_FAVORITE = """
     INSERT OR IGNORE INTO favorites (user_id, transport_id, stop_id, alias)
     VALUES (:uid, :transport_id, :stop_id, :alias)
 """
+LEGACY_TRANSPORTS = {"cerc": "cercanias", "urb": "interurbanos"}
+"""Legacy transport identifiers that were renamed."""
+
+TRAILING_NUMBER = re.compile(r"(\d+)$")
+
 SELECT_USERS = "SELECT user_id FROM users"
 SELECT_TRANSPORTS = "SELECT transport_id FROM transports"
 SELECT_FAVORITES = "SELECT user_id, transport_id, stop_id FROM favorites"
@@ -146,6 +152,38 @@ def is_legacy_schema(conn: sqlite3.Connection) -> bool:
     return "uid" in {column[1] for column in columns}
 
 
+def normalize_transport(kind: str) -> str:
+    """Map a legacy transport identifier to the current one.
+
+    Args:
+        kind: Transport identifier stored in the legacy database.
+
+    Returns:
+        The current identifier, or the same value if it did not change.
+    """
+    return LEGACY_TRANSPORTS.get(kind, kind)
+
+
+def normalize_stop_id(stop_id: str) -> str:
+    """Convert a legacy stop identifier to its numeric form.
+
+    The legacy bot stored prefixed identifiers such as 'EMT_1433' or
+    'CRTM_par_8_08791'; the catalog is keyed by the integer they end with.
+    Identifiers that are already decimal or have no trailing number (such
+    as BiciMAD ones) are returned unchanged.
+
+    Args:
+        stop_id: Stop identifier stored in the legacy database.
+
+    Returns:
+        The numeric identifier as text, or the original value.
+    """
+    if stop_id.isdecimal():
+        return stop_id
+    match = TRAILING_NUMBER.search(stop_id)
+    return str(int(match.group(1))) if match else stop_id
+
+
 def read_legacy(conn: sqlite3.Connection) -> LegacyData:
     """Read all relevant rows from the legacy schema.
 
@@ -164,10 +202,15 @@ def read_legacy(conn: sqlite3.Connection) -> LegacyData:
     favorite_rows: list[tuple[int, str, str, str]] = conn.execute(
         "SELECT uid, type, stop_id, stop FROM favorites"
     ).fetchall()
+    unique: dict[tuple[int, str, str], tuple[int, str, str, str]] = {}
+    for uid, kind, stop_id, stop in favorite_rows:
+        key = (uid, normalize_transport(kind), normalize_stop_id(stop_id))
+        _ = unique.setdefault(key, (*key, stop))
+    favorites = list(unique.values())
     return LegacyData(
         users=[uid for (uid,) in user_rows],
-        transports=[kind for (kind,) in transport_rows],
-        favorites=favorite_rows,
+        transports=[normalize_transport(kind) for (kind,) in transport_rows],
+        favorites=favorites,
     )
 
 
