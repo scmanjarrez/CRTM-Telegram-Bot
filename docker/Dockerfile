@@ -54,33 +54,11 @@ RUN --mount=type=cache,target=/root/.cache/uv,sharing=locked \
     uv sync --no-dev --no-editable
 
 # ==========================================
-# webapp stage: compila la web app Vue/Vite con pnpm
-# ==========================================
-FROM node:22-slim AS webapp
-
-WORKDIR /webapp
-
-RUN corepack enable
-
-# Primero solo manifiestos para cachear la instalación de dependencias
-COPY webapp/package.json webapp/pnpm-lock.yaml ./
-
-RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
-    pnpm install --frozen-lockfile
-
-COPY webapp/ ./
-
-RUN pnpm build
-
-# ==========================================
-# final stage: solo Python slim + venv + webapp compilada, sin uv ni código fuente
+# final stage: solo Python slim + venv, sin uv ni código fuente
 # ==========================================
 FROM base AS final
 
 COPY --from=project /opt/venv /opt/venv
-
-# static-dir por defecto es webapp/dist, relativo al cwd (/app)
-COPY --from=webapp --chown=nonroot:nonroot /webapp/dist /app/webapp/dist
 
 EXPOSE 8080
 

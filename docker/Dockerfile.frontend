@@ -1,0 +1,42 @@
+# Frontend de la Mini App (Vue + Vite) servido por Caddy.
+# Contexto de build = raíz del repo:
+#   docker build -f docker/Dockerfile.frontend -t crtm-frontend .
+
+# ==========================================
+# webapp stage: compila la web app Vue/Vite con pnpm
+# ==========================================
+FROM node:22-slim AS webapp
+
+WORKDIR /webapp
+
+RUN corepack enable
+
+# Primero solo manifiestos para cachear la instalación de dependencias
+COPY webapp/package.json webapp/pnpm-lock.yaml ./
+
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile
+
+# Solo lo necesario para el build (sin node_modules ni .env.local del host)
+COPY webapp/index.html webapp/tsconfig.json webapp/vite.config.ts ./
+COPY webapp/src/ ./src/
+
+# Usuario del bot para el enlace «Abrir en Telegram» (Vite lo lee en build)
+ARG VITE_BOT_USERNAME=""
+ENV VITE_BOT_USERNAME=${VITE_BOT_USERNAME}
+
+RUN pnpm build
+
+# ==========================================
+# final stage: solo estáticos servidos por Caddy
+# ==========================================
+FROM caddy:2-alpine AS frontend
+
+# base /app/ de Vite: los estáticos quedan bajo /srv/app/
+COPY --from=webapp /webapp/dist/ /srv/app/
+
+# El Caddyfile lo inyecta compose en tiempo de ejecución (no se copia a la imagen).
+EXPOSE 80
+
+# busybox wget (alpine); /app/ sirve index.html con 200.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s CMD wget -q --spider http://127.0.0.1/app/ || exit 1
