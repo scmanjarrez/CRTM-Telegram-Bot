@@ -1,4 +1,4 @@
-"""Migra crtm.db al esquema nuevo."""
+"""Migrate crtm.db to the new schema."""
 
 import argparse
 import sqlite3
@@ -29,15 +29,15 @@ SELECT_FAVORITES = "SELECT user_id, transport_id, stop_id FROM favorites"
 
 
 class MigrationError(Exception):
-    """Error que impide completar la migración de forma segura."""
+    """Error that prevents completing the migration safely."""
 
 
 class CliArgs(argparse.Namespace):
-    """Argumentos de línea de comandos del script.
+    """Command-line arguments of the script.
 
     Attributes:
-        src: Ruta de la base de datos antigua (solo lectura).
-        dst: Ruta de la base de datos nueva a crear.
+        src: Path to the legacy database (read-only).
+        dst: Path to the new database to create.
     """
 
     src: Path = Path()
@@ -46,12 +46,12 @@ class CliArgs(argparse.Namespace):
 
 @dataclass(slots=True, frozen=True)
 class LegacyData:
-    """Filas extraídas de la base de datos antigua.
+    """Rows extracted from the legacy database.
 
     Attributes:
-        users: Identificadores de usuario (uid).
-        transports: Tipos de transporte (type).
-        favorites: Favoritos como tuplas (uid, type, stop_id, stop).
+        users: User identifiers (uid).
+        transports: Transport types (type).
+        favorites: Favorites as tuples (uid, type, stop_id, stop).
     """
 
     users: Sequence[int]
@@ -61,12 +61,12 @@ class LegacyData:
 
 @dataclass(slots=True, frozen=True)
 class Counts:
-    """Recuento de filas de cada tabla migrada.
+    """Row count of each migrated table.
 
     Attributes:
-        users: Número de filas en la tabla users.
-        transports: Número de filas en la tabla transports.
-        favorites: Número de filas en la tabla favorites.
+        users: Number of rows in the users table.
+        transports: Number of rows in the transports table.
+        favorites: Number of rows in the favorites table.
     """
 
     users: int
@@ -75,71 +75,70 @@ class Counts:
 
 
 def _echo(msg: str) -> None:
-    """Escribir un mensaje en la salida estándar.
+    """Write a message to standard output.
 
     Args:
-        msg: Texto a escribir.
+        msg: Text to write.
     """
     _ = sys.stdout.write(msg)
 
 
 def parse_args(argv: Sequence[str] | None) -> CliArgs:
-    """Parsear los argumentos de línea de comandos.
+    """Parse the command-line arguments.
 
     Args:
-        argv: Argumentos a parsear, o None para usar sys.argv.
+        argv: Arguments to parse, or None to use sys.argv.
 
     Returns:
-        Los argumentos con las rutas de origen y destino.
+        The arguments with the source and destination paths.
     """
     parser = argparse.ArgumentParser(
-        description="Migra crtm.db del esquema antiguo al nuevo.",
+        description="Migrate crtm.db from the legacy schema to the new one.",
     )
-    _ = parser.add_argument(
-        "src", type=Path, help="BD antigua (solo lectura)."
-    )
-    _ = parser.add_argument("dst", type=Path, help="BD nueva a crear.")
+    _ = parser.add_argument("src", type=Path, help="Legacy DB (read-only).")
+    _ = parser.add_argument("dst", type=Path, help="New DB to create.")
     return parser.parse_args(argv, namespace=CliArgs())
 
 
 def check_paths(src: Path, dst: Path) -> None:
-    """Comprobar que el origen existe y el destino no.
+    """Check that the source exists and the destination does not.
 
     Args:
-        src: Ruta de la base de datos antigua.
-        dst: Ruta de la base de datos nueva.
+        src: Path to the legacy database.
+        dst: Path to the new database.
 
     Raises:
-        MigrationError: Si el origen no existe o el destino ya existe.
+        MigrationError: If the source does not exist or the destination
+            already exists.
     """
     if not src.is_file():
-        msg = f"No existe el origen: {src}"
+        msg = f"Source does not exist: {src}"
         raise MigrationError(msg)
     if dst.exists():
-        msg = f"El destino ya existe: {dst}"
+        msg = f"Destination already exists: {dst}"
         raise MigrationError(msg)
 
 
 def open_source(src: Path) -> sqlite3.Connection:
-    """Abrir la base de datos antigua en modo solo lectura.
+    """Open the legacy database in read-only mode.
 
     Args:
-        src: Ruta de la base de datos antigua.
+        src: Path to the legacy database.
 
     Returns:
-        Conexión sqlite3 de solo lectura.
+        Read-only sqlite3 connection.
     """
     return sqlite3.connect(f"{src.resolve().as_uri()}?mode=ro", uri=True)
 
 
 def is_legacy_schema(conn: sqlite3.Connection) -> bool:
-    """Comprobar si la base de datos tiene el esquema antiguo.
+    """Check whether the database has the legacy schema.
 
     Args:
-        conn: Conexión sqlite3 a la base de datos origen.
+        conn: sqlite3 connection to the source database.
 
     Returns:
-        True si la tabla users tiene la columna uid.
+        True if the users table has the uid column.
     """
     columns: list[tuple[int, str, str, int, object, int]] = conn.execute(
         "PRAGMA table_info(users)"
@@ -148,13 +147,13 @@ def is_legacy_schema(conn: sqlite3.Connection) -> bool:
 
 
 def read_legacy(conn: sqlite3.Connection) -> LegacyData:
-    """Leer todas las filas relevantes del esquema antiguo.
+    """Read all relevant rows from the legacy schema.
 
     Args:
-        conn: Conexión sqlite3 a la base de datos origen.
+        conn: sqlite3 connection to the source database.
 
     Returns:
-        Los datos de users, transports y favorites.
+        The data from users, transports and favorites.
     """
     user_rows: list[tuple[int]] = conn.execute(
         "SELECT uid FROM users"
@@ -175,11 +174,11 @@ def read_legacy(conn: sqlite3.Connection) -> LegacyData:
 def _enable_foreign_keys(
     dbapi_conn: sqlite3.Connection, _record: object
 ) -> None:
-    """Activar las claves foráneas en cada conexión nueva.
+    """Enable foreign keys on every new connection.
 
     Args:
-        dbapi_conn: Conexión DBAPI recién creada.
-        _record: Registro de conexión de SQLAlchemy (no utilizado).
+        dbapi_conn: Newly created DBAPI connection.
+        _record: SQLAlchemy connection record (unused).
     """
     cursor = dbapi_conn.cursor()
     _ = cursor.execute("PRAGMA foreign_keys=ON")
@@ -187,13 +186,13 @@ def _enable_foreign_keys(
 
 
 def create_target(dst: Path) -> Engine:
-    """Crear la base de datos nueva con el esquema actual.
+    """Create the new database with the current schema.
 
     Args:
-        dst: Ruta de la base de datos nueva.
+        dst: Path to the new database.
 
     Returns:
-        Engine SQLAlchemy conectado a la base de datos nueva.
+        SQLAlchemy Engine connected to the new database.
     """
     engine = create_engine(f"sqlite:///{dst}")
     event.listen(engine, "connect", _enable_foreign_keys)
@@ -202,17 +201,17 @@ def create_target(dst: Path) -> Engine:
 
 
 def insert_data(conn: Connection, data: LegacyData) -> Counts:
-    """Insertar los datos antiguos en la base de datos nueva.
+    """Insert the legacy data into the new database.
 
-    Los usuarios y transportes referenciados por favoritos que no existen
-    en sus tablas se insertan igualmente para no romper las claves foráneas.
+    Users and transports referenced by favorites that do not exist in their
+    tables are inserted anyway so that foreign keys are not broken.
 
     Args:
-        conn: Conexión SQLAlchemy dentro de una transacción.
-        data: Datos extraídos de la base de datos antigua.
+        conn: SQLAlchemy connection within a transaction.
+        data: Data extracted from the legacy database.
 
     Returns:
-        Recuento esperado de filas tras la migración.
+        Expected row count after the migration.
     """
     users = sorted({*data.users, *(fav[0] for fav in data.favorites)})
     transports = sorted(
@@ -223,11 +222,11 @@ def insert_data(conn: Connection, data: LegacyData) -> Counts:
     if implicit_users or implicit_transports:
         detail = ", ".join(
             [
-                f"usuarios={implicit_users}",
-                f"transportes={implicit_transports}",
+                f"users={implicit_users}",
+                f"transports={implicit_transports}",
             ]
         )
-        _echo(f"Añadidos implícitamente: {detail}\n")
+        _echo(f"Implicitly added: {detail}\n")
 
     _ = conn.execute(text(INSERT_USER), [{"uid": uid} for uid in users])
     _ = conn.execute(
@@ -254,26 +253,26 @@ def insert_data(conn: Connection, data: LegacyData) -> Counts:
 
 
 def _count(conn: Connection, query: str) -> int:
-    """Contar las filas devueltas por una consulta.
+    """Count the rows returned by a query.
 
     Args:
-        conn: Conexión SQLAlchemy a la base de datos nueva.
-        query: Consulta SELECT cuyas filas se cuentan.
+        conn: SQLAlchemy connection to the new database.
+        query: SELECT query whose rows are counted.
 
     Returns:
-        Número de filas devueltas por la consulta.
+        Number of rows returned by the query.
     """
     return len(conn.execute(text(query)).all())
 
 
 def count_rows(conn: Connection) -> Counts:
-    """Contar las filas de las tres tablas migradas.
+    """Count the rows of the three migrated tables.
 
     Args:
-        conn: Conexión SQLAlchemy a la base de datos nueva.
+        conn: SQLAlchemy connection to the new database.
 
     Returns:
-        Recuento actual de users, transports y favorites.
+        Current count of users, transports and favorites.
     """
     return Counts(
         users=_count(conn, SELECT_USERS),
@@ -283,13 +282,13 @@ def count_rows(conn: Connection) -> Counts:
 
 
 def _format_counts(counts: Counts) -> str:
-    """Formatear los recuentos de una tabla en una sola línea.
+    """Format the counts of a table on a single line.
 
     Args:
-        counts: Recuentos a formatear.
+        counts: Counts to format.
 
     Returns:
-        Texto con el recuento de cada tabla separado por comas.
+        Text with the count of each table separated by commas.
     """
     return ", ".join(
         [
@@ -301,40 +300,40 @@ def _format_counts(counts: Counts) -> str:
 
 
 def migrate_data(engine: Engine, data: LegacyData) -> None:
-    """Insertar los datos en una transacción y verificar los recuentos.
+    """Insert the data in a transaction and verify the counts.
 
     Args:
-        engine: Engine de la base de datos nueva.
-        data: Datos extraídos de la base de datos antigua.
+        engine: Engine of the new database.
+        data: Data extracted from the legacy database.
 
     Raises:
-        MigrationError: Si los recuentos origen y destino no coinciden.
+        MigrationError: If the source and target counts do not match.
     """
     with engine.begin() as conn:
         expected = insert_data(conn, data)
         actual = count_rows(conn)
         origin = _format_counts(expected)
         target = _format_counts(actual)
-        _echo(f"Origen: {origin} | Destino: {target}\n")
+        _echo(f"Origin: {origin} | Destination: {target}\n")
         if actual != expected:
-            msg = "Los recuentos origen y destino no coinciden."
+            msg = "Source and target counts do not match."
             raise MigrationError(msg)
 
 
 def migrate(src: Path, dst: Path) -> None:
-    """Migrar la base de datos antigua a la nueva.
+    """Migrate the legacy database to the new one.
 
     Args:
-        src: Ruta de la base de datos antigua (no se modifica).
-        dst: Ruta de la base de datos nueva a crear.
+        src: Path to the legacy database (not modified).
+        dst: Path to the new database to create.
 
     Raises:
-        MigrationError: Si la migración no puede completarse.
+        MigrationError: If the migration cannot be completed.
     """
     check_paths(src, dst)
     with closing(open_source(src)) as src_conn:
         if not is_legacy_schema(src_conn):
-            msg = f"El origen no tiene el esquema antiguo: {src}"
+            msg = f"Source does not have the legacy schema: {src}"
             raise MigrationError(msg)
         data = read_legacy(src_conn)
 
@@ -349,13 +348,13 @@ def migrate(src: Path, dst: Path) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Ejecutar la migración desde la línea de comandos.
+    """Run the migration from the command line.
 
     Args:
-        argv: Argumentos a parsear, o None para usar sys.argv.
+        argv: Arguments to parse, or None to use sys.argv.
 
     Returns:
-        Código de salida: 0 si la migración es correcta, 1 si falla.
+        Exit code: 0 if the migration succeeds, 1 if it fails.
     """
     args = parse_args(argv)
     try:

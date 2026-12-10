@@ -118,6 +118,20 @@ Note: if the button does not appear after changing `url`, restart the bot (it is
 
 - Fares: review `src/crtm_bot/resources/fares.toml` every year. Fares usually change in January.
 
+### Migrate an old database
+
+`scripts/migrate_db.py` converts the legacy `crtm.db` of the pre-refactor bot (users, transports and favorites) to the new schema:
+
+```bash
+uv run python scripts/migrate_db.py <old.db> <new.db>
+```
+
+- The old database is opened read-only and is never modified.
+- The new database must not exist: the script creates it with the current schema and refuses to overwrite an existing file. If the migration fails, the partially created file is removed.
+- Users or transports referenced by favorites but missing from their tables are added implicitly. The script checks the row counts before committing.
+- To use the result, stop the bot, move the new file to `data/crtm.db`, and start the bot again.
+- This is a one-off converter, not an incremental migration tool. Run it once against a legacy database.
+
 ## Run with Docker
 
 - Two images:
