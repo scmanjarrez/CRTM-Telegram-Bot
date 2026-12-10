@@ -36,6 +36,6 @@
 
 	# API and Telegram webhook: forwarded to the bot.
 	handle {
-		reverse_proxy crtm-bot:8080
+		reverse_proxy bot:8080
 	}
 }
