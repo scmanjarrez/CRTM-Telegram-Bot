@@ -36,8 +36,8 @@ services:
     networks:
       - default
       - proxy
-    # Plantilla de Traefik (descomentar y ajustar):
-    # ajusta host, entrypoint y certresolver a tu Traefik
+    # Traefik template (uncomment and adjust):
+    # adjust host, entrypoint and certresolver to your Traefik
     # labels:
     #   - traefik.enable=true
     #   - traefik.docker.network=proxy

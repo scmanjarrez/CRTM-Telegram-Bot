@@ -1,9 +1,9 @@
-# Ignorar todo por defecto y permitir solo lo necesario para el frontend
+# Ignore everything by default and allow only what the frontend needs
 *
 
-# Código del frontend
+# Frontend code
 !webapp/
 webapp/node_modules
 webapp/dist
-# Variables de entorno locales (p. ej. .env.local con initData de desarrollo): no entran a la imagen
+# Local env variables (e.g. .env.local with development initData): not included in the image
 webapp/.env*

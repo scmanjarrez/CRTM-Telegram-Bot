@@ -108,7 +108,7 @@ function deepLinkTarget(startParam: string): string | undefined {
 async function bootstrap(): Promise<void> {
   setLocale(locale.value);
   await setupTelegram();
-  // Sin initData la app no corre dentro de Telegram: muestra la vista para abrirla allí.
+  // Without initData the app is not running inside Telegram: show the view to open it there.
   if (getInitDataRaw() === undefined) {
     createApp(OpenInTelegramView).mount("#app");
     return;

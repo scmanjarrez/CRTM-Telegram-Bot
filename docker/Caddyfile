@@ -5,7 +5,7 @@
 :80 {
 	encode zstd gzip
 
-	# El healthcheck del bot es interno; no se expone al exterior.
+	# The bot healthcheck is internal; it is not exposed externally.
 	handle /healthz {
 		respond 404
 	}
@@ -18,8 +18,8 @@
 
 	redir /app /app/ permanent
 
-	# Web app estática (rutas hash: no hace falta fallback SPA).
-	# Assets con hash: cache larga e inmutable.
+	# Static web app (hash routes: no SPA fallback needed).
+	# Hashed assets: long-lived, immutable cache.
 	handle /app/assets/* {
 		root * /srv
 		@existing file {path}
@@ -27,14 +27,14 @@
 		file_server
 	}
 
-	# Resto de /app/ (index.html, etc.): sin caché.
+	# Rest of /app/ (index.html, etc.): no cache.
 	handle /app/* {
 		root * /srv
 		header Cache-Control "no-cache"
 		file_server
 	}
 
-	# API y webhook de Telegram: al bot.
+	# API and Telegram webhook: forwarded to the bot.
 	handle {
 		reverse_proxy crtm-bot:8080
 	}
