@@ -72,6 +72,8 @@ uv run crtm-bot --force-download
   ```
 
 - Location privacy: the location is sent with a POST request and is not logged or stored.
+- Outside Telegram (no init data), the app shows an «Open it from Telegram» screen with a link to the bot. The build reads `VITE_BOT_USERNAME` for that link.
+- Security: static files under `/app/` are public, but the whole `/api` requires `Authorization: tma <initData>`, signed with the bot token (HMAC), not older than `init-data-max-age`, and the user must have sent `/start`.
 
 ### Local development (no Telegram needed)
 
@@ -118,14 +120,17 @@ Note: if the button does not appear after changing `url`, restart the bot (it is
 
 ## Run with Docker
 
-- Image: multi-stage build. A Node stage compiles the web app, and uv is only used in the Python build stages. The final image is python slim with a non-editable venv, runs as a non-root user, and contains no source code. Built from `docker/Dockerfile`.
-- Compose file: `docker/docker-compose.yaml`. The Compose project name is fixed to `crtm-bot`.
+- Two images:
+  - Bot: `docker/Dockerfile`. Multi-stage build; the final image is python slim with a non-editable venv, runs as a non-root user, and contains no source code. It does not include the web app and has no Node stage.
+  - Frontend: `docker/Dockerfile.frontend`. A Node/pnpm stage compiles the web app; the final stage is `caddy:2-alpine`, which serves `/app/`, proxies `/api` and the webhook to the bot according to `docker/Caddyfile` (compression and immutable cache for hashed assets). `/healthz` is not exposed.
+- Compose file: `docker/docker-compose.yaml`. The Compose project name is fixed to `crtm-bot`. Services: `crtm-bot` and `frontend`.
 - The container runs as uid/gid 1000:1000 (set in `docker/docker-compose.yaml`); it must own `config/` and `data/` on the host, otherwise edit `user:` there.
 - In `config/config.toml`, for containers:
 
   ```toml
   webhook-listen = "0.0.0.0"
   webhook-port = 8080
+  webhook-secret-token = "<random string>"   # recommended
   metro-api-certificate = "config/<file>.pem"
   data-dir = "data"
   ```
@@ -134,14 +139,21 @@ Note: if the button does not appear after changing `url`, restart the bot (it is
   - `config/` mounted at `/app/config` (read-only).
   - `data/` mounted at `/app/data` (read-write).
   - The root filesystem is read-only.
-- The external Docker network `traefik-routing` must exist.
-- Healthcheck: `/healthz` on port 8080 by default (`webhook-port`).
+- TLS and routing: the `frontend` service listens on port 80 without TLS. Traefik terminates TLS and must route to service `frontend`, port 80. Traefik label templates are commented out in the compose file; adjust host, entrypoint and certresolver to your Traefik setup.
+- The external Docker network `traefik-routing` must exist (create it with `docker network create traefik-routing` if needed).
+- Healthcheck: the bot image checks `/healthz` on port 8080 internally (`webhook-port`). Caddy does not expose it.
 
 Commands:
 
 ```bash
 docker compose -f docker/docker-compose.yaml up -d --build
 docker compose -f docker/docker-compose.yaml logs -f
+```
+
+Build variable `VITE_BOT_USERNAME` (bot name without `@`) is used by the «Open in Telegram» button in the web app. Without it, the screen is shown without the button:
+
+```bash
+VITE_BOT_USERNAME=mi_bot docker compose -f docker/docker-compose.yaml up -d --build
 ```
 
 Force a one-off download of catalogs and plans:
@@ -154,4 +166,4 @@ Or set `command: ["--force-download"]` in the Compose service for a single run.
 
 ## License
 
-MIT. Copyright (c) 2022-2025 scmanjarrez. See [LICENSE](LICENSE).
+MIT. Copyright (c) 2022-2026 scmanjarrez. See [LICENSE](LICENSE).

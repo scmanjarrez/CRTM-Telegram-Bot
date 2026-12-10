@@ -48,4 +48,5 @@ services:
 
 networks:
   proxy:
+    name: traefik-routing
     external: true   # red compartida con Traefik
