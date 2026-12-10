@@ -10,7 +10,7 @@ import {
   X,
 } from "@lucide/vue";
 import { api } from "@/api/client";
-import type { ArrivalDto, FavoriteDto, StationRefDto } from "@/api/types";
+import type { ArrivalDto, BiciDto, FavoriteDto, StationRefDto } from "@/api/types";
 import LineBadge from "@/components/LineBadge.vue";
 import SkeletonList from "@/components/SkeletonList.vue";
 import StateViews from "@/components/StateViews.vue";
@@ -43,6 +43,7 @@ const LOAD_TIMEOUT_MS = 8_000;
 interface CardState {
   status: "loading" | "ok" | "stale" | "error";
   rows: ArrivalDto[];
+  bici: BiciDto | null;
   fetchedAt: string | null;
 }
 
@@ -182,7 +183,7 @@ onUnmounted(() => {
 async function loadOne(fav: FavoriteDto): Promise<void> {
   const key = keyOf(fav.ref);
   if (cards.value[key] === undefined) {
-    cards.value[key] = { status: "loading", rows: [], fetchedAt: null };
+    cards.value[key] = { status: "loading", rows: [], bici: null, fetchedAt: null };
   }
   try {
     const res = await withTimeout(
@@ -192,14 +193,15 @@ async function loadOne(fav: FavoriteDto): Promise<void> {
     cards.value[key] = {
       status: "ok",
       rows: nextArrivals(res.arrivals),
+      bici: res.bici,
       fetchedAt: res.fetchedAt,
     };
   } catch {
     const prev = cards.value[key];
-    if (prev && (prev.status === "ok" || prev.status === "stale") && prev.rows.length > 0) {
-      cards.value[key] = { status: "stale", rows: prev.rows, fetchedAt: prev.fetchedAt };
+    if (prev && (prev.status === "ok" || prev.status === "stale") && (prev.rows.length > 0 || prev.bici !== null)) {
+      cards.value[key] = { status: "stale", rows: prev.rows, bici: prev.bici, fetchedAt: prev.fetchedAt };
     } else {
-      cards.value[key] = { status: "error", rows: [], fetchedAt: null };
+      cards.value[key] = { status: "error", rows: [], bici: null, fetchedAt: null };
     }
   }
 }
@@ -367,33 +369,10 @@ onMounted(() => {
                 <ChevronRight :size="16" class="shrink-0 text-hint" aria-hidden="true" />
               </UiCard>
             </RouterLink>
-
-            <section v-if="recents.length > 0" class="flex flex-col gap-2" aria-labelledby="home-recents-title">
-              <p id="home-recents-title" class="px-1 text-footnote text-hint">{{ t("home.recents") }}</p>
-              <UiCard padding="none" class="overflow-hidden">
-                <ul class="divide-y divide-separator">
-                  <li
-                    v-for="r in recents"
-                    :key="`${r.transport}:${r.stationId}`"
-                    class="flex items-center"
-                  >
-                    <StopListItem :item="r" flat class="min-w-0 flex-1" />
-                    <button
-                      type="button"
-                      class="flex size-11 shrink-0 items-center justify-center text-hint active:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-                      :aria-label="t('home.removeRecent', { name: r.name })"
-                      @click="remove(r)"
-                    >
-                      <X :size="18" aria-hidden="true" />
-                    </button>
-                  </li>
-                </ul>
-              </UiCard>
-            </section>
           </div>
 
           <UiCard v-else padding="none" class="overflow-hidden">
-            <ul class="divide-y divide-separator">
+            <ul data-no-ptr class="max-h-[46dvh] divide-y divide-separator overflow-y-auto overscroll-contain">
               <li
                 v-for="fav in favs.favorites.value"
                 :key="keyOf(fav.ref)"
@@ -456,7 +435,20 @@ onMounted(() => {
 
                     <template v-if="cardOf(fav)?.status === 'ok' || cardOf(fav)?.status === 'stale'">
                       <p
-                        v-if="cardOf(fav)?.rows.length === 0"
+                        v-if="fav.ref.transport === 'bicimad' && cardOf(fav)?.bici"
+                        class="mt-1 flex flex-wrap gap-x-4 text-sm text-text"
+                      >
+                        <span>
+                          <span class="font-semibold tabular-nums">{{ cardOf(fav)?.bici?.bikes }}</span>
+                          <span class="ml-1 text-hint">{{ t("home.bikes") }}</span>
+                        </span>
+                        <span>
+                          <span class="font-semibold tabular-nums">{{ cardOf(fav)?.bici?.docks }}</span>
+                          <span class="ml-1 text-hint">{{ t("home.docks") }}</span>
+                        </span>
+                      </p>
+                      <p
+                        v-else-if="cardOf(fav)?.rows.length === 0"
                         class="mt-1 text-sm text-hint"
                       >
                         {{ t("home.noArrivals") }}
@@ -578,6 +570,33 @@ onMounted(() => {
             <span :class="emptyFavs ? 'text-headline' : ''">{{ TRANSPORT_LABEL[t] }}</span>
           </RouterLink>
         </nav>
+
+        <section
+          v-if="favsReady && !favError && recents.length > 0"
+          class="flex flex-col gap-2"
+          aria-labelledby="home-recents-title"
+        >
+          <p id="home-recents-title" class="px-1 text-headline text-text">{{ t("home.recents") }}</p>
+          <UiCard padding="none" class="overflow-hidden">
+            <ul data-no-ptr class="max-h-72 divide-y divide-separator overflow-y-auto overscroll-contain">
+              <li
+                v-for="r in recents"
+                :key="`${r.transport}:${r.stationId}`"
+                class="flex items-center"
+              >
+                <StopListItem :item="r" flat class="min-w-0 flex-1" />
+                <button
+                  type="button"
+                  class="flex size-11 shrink-0 items-center justify-center text-hint active:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  :aria-label="t('home.removeRecent', { name: r.name })"
+                  @click="remove(r)"
+                >
+                  <X :size="18" aria-hidden="true" />
+                </button>
+              </li>
+            </ul>
+          </UiCard>
+        </section>
       </div>
     </PullToRefresh>
   </section>

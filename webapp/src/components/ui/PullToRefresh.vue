@@ -66,6 +66,8 @@ function resetGesture(): void {
 function onTouchStart(e: TouchEvent): void {
   resetGesture();
   if (refreshing.value || e.touches.length !== 1) return;
+  // Listas con scroll interno: el gesto es suyo, no un pull-to-refresh.
+  if (e.target instanceof Element && e.target.closest("[data-no-ptr]")) return;
   const t = e.touches.item(0);
   if (!t || scrollTopNow() > 0) return;
   startX = t.clientX;
