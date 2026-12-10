@@ -139,8 +139,7 @@ Note: if the button does not appear after changing `url`, restart the bot (it is
   - `config/` mounted at `/app/config` (read-only).
   - `data/` mounted at `/app/data` (read-write).
   - The root filesystem is read-only.
-- TLS and routing: the `frontend` service listens on port 80 without TLS. Traefik terminates TLS and must route to service `frontend`, port 80. Traefik label templates are commented out in the compose file; adjust host, entrypoint and certresolver to your Traefik setup.
-- The external Docker network `traefik-routing` must exist (create it with `docker network create traefik-routing` if needed).
+- TLS and routing: the `frontend` service listens on port 80 without TLS. Put a reverse proxy that terminates TLS in front of it and route to service `frontend`, port 80 (the compose file publishes no ports and attaches no external network; add them in your own override file).
 - Healthcheck: the bot image checks `/healthz` on port 8080 internally (`webhook-port`). Caddy does not expose it.
 
 Commands:
