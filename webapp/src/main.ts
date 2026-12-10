@@ -3,7 +3,8 @@ import App from "@/App.vue";
 import type { Transport } from "@/api/types";
 import { locale, setLocale } from "@/i18n";
 import router from "@/router";
-import { getStartParam, setupTelegram } from "@/telegram";
+import OpenInTelegramView from "@/views/OpenInTelegramView.vue";
+import { getInitDataRaw, getStartParam, setupTelegram } from "@/telegram";
 import "@fontsource-variable/inter";
 import "./style.css";
 
@@ -107,6 +108,11 @@ function deepLinkTarget(startParam: string): string | undefined {
 async function bootstrap(): Promise<void> {
   setLocale(locale.value);
   await setupTelegram();
+  // Sin initData la app no corre dentro de Telegram: muestra la vista para abrirla allí.
+  if (getInitDataRaw() === undefined) {
+    createApp(OpenInTelegramView).mount("#app");
+    return;
+  }
   const app = createApp(App);
   app.use(router);
   await router.isReady();
