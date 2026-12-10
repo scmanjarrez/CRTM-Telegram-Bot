@@ -1,8 +1,8 @@
 name: crtm-bot
 
 services:
-  crtm-bot:
-    image: bots:telegram-crtm
+  bot:
+    image: telegram:crtm-bot
     build:
       context: ..
       dockerfile: docker/Dockerfile
@@ -17,15 +17,15 @@ services:
       - ../data:/app/data
 
   frontend:
+    image: telegram:crtm-bot-frontend
     build:
       context: ..
       dockerfile: docker/Dockerfile.frontend
       args:
         VITE_BOT_USERNAME: ${VITE_BOT_USERNAME:-}
-    image: bots:telegram-crtm-frontend
     restart: unless-stopped
     depends_on:
-      - crtm-bot
+      - bot
     read_only: true
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
