@@ -61,7 +61,8 @@ class BotConfig(BaseModel):
     Attributes:
         log_level: Logging verbosity, normalized to upper case.
         use_webhooks: Whether updates are received through webhooks.
-        webhook_url: Public URL registered as the Telegram webhook.
+        webhook_url: Public base URL; 'webhook_url_path' is appended to it
+            to build the URL registered as the Telegram webhook.
         webhook_listen: Local address the HTTP server (webhook, API and web
             app) binds to.
         webhook_port: Local port the HTTP server (webhook, API and web app)
@@ -83,7 +84,10 @@ class BotConfig(BaseModel):
         description="Whether updates are received through webhooks.",
     )
     webhook_url: str = Field(
-        description="Public URL registered as the Telegram webhook.",
+        description=(
+            "Public base URL; the webhook URL path is appended to it to "
+            "build the URL registered as the Telegram webhook."
+        ),
     )
     webhook_listen: str = Field(
         default="127.0.0.1",

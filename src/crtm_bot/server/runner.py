@@ -33,8 +33,10 @@ async def _start_updates(
             no updater.
     """
     if cfg.bot.use_webhooks:
+        url_path = cfg.bot.webhook_url_path.strip("/")
+        base_url = cfg.bot.webhook_url.rstrip("/")
         _ = await app.bot.set_webhook(
-            url=cfg.bot.webhook_url,
+            url=f"{base_url}/{url_path}" if url_path else base_url,
             secret_token=cfg.bot.webhook_secret_token,
             allowed_updates=Update.ALL_TYPES,
         )

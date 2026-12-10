@@ -7,8 +7,9 @@
 log-level = "INFO"
 # true to receive updates via webhook; false to use polling.
 use-webhooks = true
-# Public URL registered as the Telegram webhook.
-webhook-url = "https://example.com/webhook"
+# Public base URL; webhook-url-path is appended to it to build the URL
+# registered as the Telegram webhook.
+webhook-url = "https://example.com"
 # Local address the HTTP server (webhook, API and web app) listens on.
 webhook-listen = "127.0.0.1"
 # Local port the HTTP server (webhook, API and web app) listens on (1-65535).
